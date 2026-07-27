@@ -106,4 +106,24 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+// -----------------------------------------------------------------------------
+// Otomatik Rol Ekleme (Data Seeding)
+// -----------------------------------------------------------------------------
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    // Veritabaný yoksa otomatik oluþturur/migration uygular
+    dbContext.Database.EnsureCreated();
+
+    // Eðer Roles tablosunda hiç kayýt yoksa varsayýlan roller eklenir
+    if (!dbContext.Roles.Any())
+    {
+        dbContext.Roles.Add(new ITMS.Entities.Concrete.Role { Name = "Admin" });
+        dbContext.Roles.Add(new ITMS.Entities.Concrete.Role { Name = "User" });
+        dbContext.SaveChanges();
+    }
+}
+
+
 app.Run();

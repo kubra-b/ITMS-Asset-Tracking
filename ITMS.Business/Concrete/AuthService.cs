@@ -51,19 +51,36 @@ public class AuthService : IAuthService
             return false;
         }
 
+        // 1. Rol Kontrolü ve Otomatik Oluşturma (Foreign Key Hatasını Kesin Çözer)
+        var roleRepo = _unitOfWork.GetRepository<Role>();
+        var roles = await roleRepo.GetAllAsync();
+        var defaultRole = roles.FirstOrDefault(r => !r.IsDeleted);
+
+        if (defaultRole == null)
+        {
+            defaultRole = new Role
+            {
+                Name = "Admin",
+                CreatedDate = DateTime.UtcNow,
+                IsDeleted = false
+            };
+            await roleRepo.AddAsync(defaultRole);
+            await _unitOfWork.SaveChangesAsync(); // Rolü veritabanına kaydedip ID almasını sağlıyoruz
+        }
+
         CreatePasswordHash(dto.Password, out byte[] passwordHash, out byte[] passwordSalt);
 
-        // Dinamik isim birleştirme (FirstName/LastName yoksa direkt DTO'dan alan güvenli yapı)
+        // 2. Kullanıcı Oluşturma
         var user = new User
         {
             Email = dto.Email,
             PasswordHash = passwordHash,
             PasswordSalt = passwordSalt,
+            RoleId = defaultRole.Id, // Garantili Rol ID'si
             CreatedDate = DateTime.UtcNow,
             IsDeleted = false
         };
 
-        // Eğer User sınıfında Username veya FullName varsa onları atayalım
         var nameProp = typeof(User).GetProperty("FullName") ?? typeof(User).GetProperty("Username") ?? typeof(User).GetProperty("FirstName");
         if (nameProp != null && nameProp.CanWrite)
         {
