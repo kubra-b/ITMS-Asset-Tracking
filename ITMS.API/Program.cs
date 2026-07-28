@@ -11,13 +11,24 @@ using Microsoft.OpenApi.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 // -----------------------------------------------------------------------------
-// 1. DbContext ve Veritabaný Baðlantýsý
+// 1. DbContext ve VeritabanÄ± BaÄŸlantÄ±sÄ±
 // -----------------------------------------------------------------------------
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// CORS Servisi (GeliÅŸtirme ortamÄ± iÃ§in tam izinli yapÄ±landÄ±rÄ±ldÄ±)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowReactApp", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
 // -----------------------------------------------------------------------------
-// 2. Dependency Injection (DI) Kayýtlarý (Repository, UnitOfWork & Services)
+// 2. Dependency Injection (DI) KayÄ±tlarÄ± (Repository, UnitOfWork & Services)
 // -----------------------------------------------------------------------------
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IAssetService, AssetService>();
@@ -27,7 +38,7 @@ builder.Services.AddScoped<IAssetAssignmentService, AssetAssignmentService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 // -----------------------------------------------------------------------------
-// 3. JWT Authentication (Kimlik Doðrulama) Ayarlarý
+// 3. JWT Authentication (Kimlik DoÄŸrulama) AyarlarÄ±
 // -----------------------------------------------------------------------------
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
 var secretKey = jwtSettings["Secret"];
@@ -52,7 +63,7 @@ builder.Services.AddAuthentication(options =>
 });
 
 // -----------------------------------------------------------------------------
-// 4. Controller ve Swagger (Kilit Simgeli) Ayarlarý
+// 4. Controller ve Swagger AyarlarÄ±
 // -----------------------------------------------------------------------------
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -61,10 +72,9 @@ builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "ITMS API", Version = "v1" });
 
-    // Swagger ekranýna JWT "Authorize" butonunu ekler
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        Description = "JWT Authorization header. Örnek: 'Bearer {token}'",
+        Description = "JWT Authorization header. Ã–rnek: 'Bearer {token}'",
         Name = "Authorization",
         In = ParameterLocation.Header,
         Type = SecuritySchemeType.ApiKey,
@@ -90,7 +100,7 @@ builder.Services.AddSwaggerGen(c =>
 var app = builder.Build();
 
 // -----------------------------------------------------------------------------
-// 5. HTTP Pipeline (Middleware) Ayarlarý
+// 5. HTTP Pipeline (Middleware) AyarlarÄ± (SÄ±ralama Ã‡ok Ã–nemlidir!)
 // -----------------------------------------------------------------------------
 if (app.Environment.IsDevelopment())
 {
@@ -98,9 +108,13 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// 1. Ã–nce Https YÃ¶nlendirmesi
 app.UseHttpsRedirection();
 
-// Kimlik doðrulama ve yetkilendirme (Sýralama çok önemlidir!)
+// 2. Hemen ArdÄ±ndan CORS (HttpsRedirection'dan ve Authentication'dan Ã–NCE olmalÄ±!)
+app.UseCors("AllowReactApp");
+
+// 3. Kimlik DoÄŸrulama ve Yetkilendirme
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -113,10 +127,8 @@ using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-    // Veritabaný yoksa otomatik oluþturur/migration uygular
     dbContext.Database.EnsureCreated();
 
-    // Eðer Roles tablosunda hiç kayýt yoksa varsayýlan roller eklenir
     if (!dbContext.Roles.Any())
     {
         dbContext.Roles.Add(new ITMS.Entities.Concrete.Role { Name = "Admin" });
@@ -124,6 +136,5 @@ using (var scope = app.Services.CreateScope())
         dbContext.SaveChanges();
     }
 }
-
 
 app.Run();

@@ -1,0 +1,151 @@
+import React, { useEffect, useState } from 'react';
+import { getAssignments, createAssignment, deleteAssignment } from '../api/assignmentService';
+import { getAssets } from '../api/assetService';
+import { getEmployees } from '../api/employeeService';
+
+function AssignmentList() {
+  const [assignments, setAssignments] = useState([]);
+  const [assets, setAssets] = useState([]);
+  const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Form State'leri
+  const [assetId, setAssetId] = useState('');
+  const [employeeId, setEmployeeId] = useState('');
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const [assignData, assetData, empData] = await Promise.all([
+        getAssignments(),
+        getAssets(),
+        getEmployees()
+      ]);
+      setAssignments(assignData);
+      setAssets(assetData);
+      setEmployees(empData);
+    } catch (err) {
+      setError('Veriler yüklenirken bir hata oluştu.');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    if (!assetId || !employeeId) return;
+
+    try {
+      await createAssignment({
+        assetId: parseInt(assetId),
+        employeeId: parseInt(employeeId),
+        assignedDate: new Date().toISOString()
+      });
+      setAssetId('');
+      setEmployeeId('');
+      fetchData();
+    } catch (err) {
+      alert('Zimmet ataması yapılırken bir hata oluştu!');
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm('Bu zimmet kaydını kaldırmak istediğinize emin misiniz?')) {
+      try {
+        await deleteAssignment(id);
+        fetchData();
+      } catch (err) {
+        alert('İşlem başarısız oldu.');
+      }
+    }
+  };
+
+  return (
+    <div style={{ padding: '30px', color: '#fff', backgroundColor: '#18181b', minHeight: '80vh', fontFamily: 'Arial' }}>
+      <h2>📋 Zimmet Atama Yönetimi</h2>
+
+      {/* Yeni Zimmet Atama Formu */}
+      <form onSubmit={handleCreate} style={{ display: 'flex', gap: '10px', marginBottom: '30px', backgroundColor: '#27272a', padding: '15px', borderRadius: '8px' }}>
+        <select
+          value={assetId}
+          onChange={(e) => setAssetId(e.target.value)}
+          required
+          style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
+        >
+          <option value="">Varlık (Cihaz) Seçiniz...</option>
+          {assets.map((asset) => (
+            <option key={asset.id} value={asset.id}>
+              {asset.name || asset.assetName || 'Cihaz'} - (SN: {asset.serialNumber || 'Yok'})
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={employeeId}
+          onChange={(e) => setEmployeeId(e.target.value)}
+          required
+          style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
+        >
+          <option value="">Personel Seçiniz...</option>
+          {employees.map((emp) => (
+            <option key={emp.id} value={emp.id}>
+              {emp.firstName} {emp.lastName}
+            </option>
+          ))}
+        </select>
+
+        <button type="submit" style={{ padding: '10px 20px', backgroundColor: '#16a34a', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
+          + Zimmetle
+        </button>
+      </form>
+
+      {/* Zimmet Tablosu */}
+      {loading ? (
+        <p>Yükleniyor...</p>
+      ) : error ? (
+        <p style={{ color: '#ef4444' }}>{error}</p>
+      ) : (
+        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#27272a', borderRadius: '8px', overflow: 'hidden' }}>
+          <thead>
+            <tr style={{ backgroundColor: '#3f3f46', color: '#f4f4f5' }}>
+              <th style={{ padding: '12px' }}>ID</th>
+              <th style={{ padding: '12px' }}>Zimmetlenen Varlık</th>
+              <th style={{ padding: '12px' }}>Zimmet Edilen Personel</th>
+              <th style={{ padding: '12px' }}>Tarih</th>
+              <th style={{ padding: '12px' }}>İşlemler</th>
+            </tr>
+          </thead>
+          <tbody>
+            {assignments.length === 0 ? (
+              <tr>
+                <td colSpan="5" style={{ padding: '15px', textAlign: 'center', color: '#a1a1aa' }}>Henüz aktifi olan zimmet kaydı bulunmuyor.</td>
+              </tr>
+            ) : (
+              assignments.map((item) => (
+                <tr key={item.id} style={{ borderBottom: '1px solid #3f3f46' }}>
+                  <td style={{ padding: '12px' }}>{item.id}</td>
+                  <td style={{ padding: '12px' }}>{item.assetName || item.asset?.name || '-'}</td>
+                  <td style={{ padding: '12px' }}>{item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '-')}</td>
+                  <td style={{ padding: '12px' }}>{item.assignedDate ? new Date(item.assignedDate).toLocaleDateString('tr-TR') : '-'}</td>
+                  <td style={{ padding: '12px' }}>
+                    <button onClick={() => handleDelete(item.id)} style={{ padding: '6px 12px', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+                      Zimmeti Kaldır
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+export default AssignmentList;
