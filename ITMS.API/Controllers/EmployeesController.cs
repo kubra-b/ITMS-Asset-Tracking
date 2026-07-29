@@ -28,4 +28,11 @@ public class EmployeesController : ControllerBase
         await _employeeService.CreateAsync(dto);
         return Ok(new { message = "Çalışan başarıyla eklendi." });
     }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        await _employeeService.DeleteAsync(id);
+        return Ok(new { message = "Personel başarıyla silindi." });
+    }
 }

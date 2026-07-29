@@ -5,11 +5,11 @@ import Register from './components/Register.jsx';
 import AssetList from './components/AssetList.jsx';
 import DepartmentList from './components/DepartmentList.jsx';
 import EmployeeList from './components/EmployeeList.jsx';
-import AssignmentList from './components/AssignmentList.jsx'; // 1. Import eklendi
+import AssignmentList from './components/AssignmentList.jsx';
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem('token'));
-  const [activeTab, setActiveTab] = useState('assets'); // 'assets', 'departments', 'employees', 'assignments'
+  const [activeTab, setActiveTab] = useState('assets');
 
   useEffect(() => {
     const handleStorageChange = () => {
@@ -41,7 +41,7 @@ function App() {
           path="/dashboard" 
           element={
             token ? (
-              <div style={{ backgroundColor: '#09090b', minHeight: '100vh' }}>
+              <div style={{ backgroundColor: '#09090b', minHeight: '100vh', color: '#fff' }}>
                 {/* Navbar */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '15px 30px', backgroundColor: '#18181b', color: '#fff', borderBottom: '1px solid #27272a' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
@@ -65,7 +65,6 @@ function App() {
                     >
                       👥 Personeller
                     </button>
-                    {/* 2. Zimmet Modülü Butonu */}
                     <button 
                       onClick={() => setActiveTab('assignments')}
                       style={{ padding: '8px 16px', backgroundColor: activeTab === 'assignments' ? '#2563eb' : 'transparent', color: '#fff', border: '1px solid #3f3f46', borderRadius: '6px', cursor: 'pointer' }}

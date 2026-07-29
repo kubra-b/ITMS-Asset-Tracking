@@ -9,10 +9,11 @@ namespace ITMS.Business.DTOs.AssetDTOs;
 public class AssetCreateDto
 {
     public string AssetTag { get; set; } = string.Empty;
-    public string SerialNumber { get; set; } = string.Empty;
+    public string? SerialNumber { get; set; } = string.Empty;
     public int CategoryId { get; set; }
-    public int BrandId { get; set; }
-    public int ModelId { get; set; }
+    public int? BrandId { get; set; }
+    public int? ModelId { get; set; }
+    public string? Model { get; set; }
     public decimal Cost { get; set; }
     public DateTime PurchaseDate { get; set; }
     public DateTime? WarrantyEndDate { get; set; }

@@ -12,4 +12,5 @@ public interface IEmployeeService
 {
     Task<List<EmployeeListDto>> GetAllAsync();
     Task CreateAsync(CreateEmployeeDto dto);
+    Task DeleteAsync(int id);
 }

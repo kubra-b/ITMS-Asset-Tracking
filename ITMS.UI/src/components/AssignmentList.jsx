@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import * as XLSX from 'xlsx'; // 🟢 1. XLSX import edildi
 import { getAssignments, createAssignment, deleteAssignment } from '../api/assignmentService';
 import { getAssets } from '../api/assetService';
 import { getEmployees } from '../api/employeeService';
@@ -9,6 +10,9 @@ function AssignmentList() {
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // 🔍 Arama State'i
+  const [searchTerm, setSearchTerm] = useState('');
 
   // Form State'leri
   const [assetId, setAssetId] = useState('');
@@ -66,9 +70,74 @@ function AssignmentList() {
     }
   };
 
+  // 🟢 2. Excel İndirme Fonksiyonu
+  const exportToExcel = () => {
+    const dataToExport = filteredAssignments.map((item) => ({
+      'Zimmet ID': item.id,
+      'Zimmetlenen Varlık': item.assetName || item.asset?.name || '-',
+      'Zimmet Edilen Personel': item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '-'),
+      'Zimmet Tarihi': item.assignedDate ? new Date(item.assignedDate).toLocaleDateString('tr-TR') : '-'
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Zimmetler');
+    XLSX.writeFile(workbook, 'ITMS_Zimmet_Listesi.xlsx');
+  };
+
+  // 🔍 Canlı Filtreleme Mantığı
+  const filteredAssignments = assignments.filter((item) => {
+    const term = searchTerm.toLowerCase();
+    const assetName = (item.assetName || item.asset?.name || '').toLowerCase();
+    const employeeName = (item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '')).toLowerCase();
+
+    return assetName.includes(term) || employeeName.includes(term);
+  });
+
   return (
     <div style={{ padding: '30px', color: '#fff', backgroundColor: '#18181b', minHeight: '80vh', fontFamily: 'Arial' }}>
-      <h2>📋 Zimmet Atama Yönetimi</h2>
+      
+      {/* Başlık, Arama Kutusu ve Excel Butonu */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+        <h2>📋 Zimmet Atama Yönetimi</h2>
+
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <input
+            type="text"
+            placeholder="🔍 Personel veya Cihaz adı ara..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{
+              padding: '10px 15px',
+              width: '280px',
+              borderRadius: '6px',
+              border: '1px solid #3f3f46',
+              backgroundColor: '#27272a',
+              color: '#fff',
+              outline: 'none'
+            }}
+          />
+
+          {/* 🟢 Excel İndir Butonu */}
+          <button
+            onClick={exportToExcel}
+            style={{
+              padding: '10px 15px',
+              backgroundColor: '#15803d',
+              color: '#fff',
+              border: 'none',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              fontWeight: 'bold',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '5px'
+            }}
+          >
+            📊 Excel'e Aktar
+          </button>
+        </div>
+      </div>
 
       {/* Yeni Zimmet Atama Formu */}
       <form onSubmit={handleCreate} style={{ display: 'flex', gap: '10px', marginBottom: '30px', backgroundColor: '#27272a', padding: '15px', borderRadius: '8px' }}>
@@ -122,12 +191,14 @@ function AssignmentList() {
             </tr>
           </thead>
           <tbody>
-            {assignments.length === 0 ? (
+            {filteredAssignments.length === 0 ? (
               <tr>
-                <td colSpan="5" style={{ padding: '15px', textAlign: 'center', color: '#a1a1aa' }}>Henüz aktifi olan zimmet kaydı bulunmuyor.</td>
+                <td colSpan="5" style={{ padding: '15px', textAlign: 'center', color: '#a1a1aa' }}>
+                  {searchTerm ? 'Aramanızla eşleşen zimmet kaydı bulunamadı.' : 'Henüz aktifi olan zimmet kaydı bulunmuyor.'}
+                </td>
               </tr>
             ) : (
-              assignments.map((item) => (
+              filteredAssignments.map((item) => (
                 <tr key={item.id} style={{ borderBottom: '1px solid #3f3f46' }}>
                   <td style={{ padding: '12px' }}>{item.id}</td>
                   <td style={{ padding: '12px' }}>{item.assetName || item.asset?.name || '-'}</td>

@@ -38,15 +38,18 @@ function DepartmentList() {
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm('Bu departmanı silmek istediğinize emin misiniz?')) {
-      try {
-        await deleteDepartment(id);
-        fetchDepartments();
-      } catch (err) {
-        alert('Silme işlemi başarısız oldu.');
-      }
+  if (window.confirm('Bu departmanı silmek istediğinize emin misiniz?')) {
+    try {
+      await deleteDepartment(id);
+      fetchDepartments(); // Listeyi yenile
+    } catch (err) {
+      console.error("Silme Hatası:", err);
+      // Eğer backend'den gelen spesifik bir hata varsa gösterelim
+      const msg = err.response?.data?.message || 'Silme işlemi başarısız oldu. Bu departmana bağlı personeller olabilir!';
+      alert(msg);
     }
-  };
+  }
+};
 
   return (
     <div style={{ padding: '30px', color: '#fff', backgroundColor: '#18181b', minHeight: '80vh', fontFamily: 'Arial' }}>

@@ -63,4 +63,16 @@ public class EmployeeService : IEmployeeService
         await repo.AddAsync(employee);
         await _unitOfWork.SaveChangesAsync();
     }
+   public async Task DeleteAsync(int id)
+{
+    var employeeRepo = _unitOfWork.GetRepository<Employee>();
+    var employee = await employeeRepo.GetByIdAsync(id);
+
+    if (employee != null)
+    {
+        await employeeRepo.DeleteAsync(employee); // Delete yerine DeleteAsync
+        await _unitOfWork.SaveChangesAsync();
+        
+    }
+}
 }

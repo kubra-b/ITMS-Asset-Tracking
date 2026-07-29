@@ -26,11 +26,11 @@ public class Asset : BaseEntity
     public int CategoryId { get; set; }
     public AssetCategory Category { get; set; } = null!;
 
-    public int BrandId { get; set; }
-    public AssetBrand Brand { get; set; } = null!;
+    public int? BrandId { get; set; }
+    public AssetBrand? Brand { get; set; } = null!;
 
-    public int ModelId { get; set; }
-    public AssetModel Model { get; set; } = null!;
+    public int? ModelId { get; set; }
+    public AssetModel? Model { get; set; } = null!;
 
     public ICollection<AssetAssignment> Assignments { get; set; } = new List<AssetAssignment>();
     public ICollection<FaultReport> FaultReports { get; set; } = new List<FaultReport>();

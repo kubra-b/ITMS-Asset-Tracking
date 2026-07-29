@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axiosInstance from '../api/axiosInstance';
 
-export default function Login() {
+// 🔑 1. setToken prop'unu buraya ekledik:
+export default function Login({ setToken }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -15,8 +16,18 @@ export default function Login() {
     try {
       const response = await axiosInstance.post('/Auth/login', { email, password });
       
-      if (response.data && response.data.token) {
-        localStorage.setItem('token', response.data.token);
+      // Backend'den token string mi yoksa obje içinde token mı geliyor kontrol ediyoruz
+      const tokenData = response.data?.token || response.data;
+
+      if (tokenData) {
+        // LocalStorage'a kaydet
+        localStorage.setItem('token', tokenData);
+        
+        // 🔑 2. App.jsx içindeki token state'ini güncelliyoruz:
+        if (setToken) {
+          setToken(tokenData);
+        }
+
         alert('Giriş başarılı!');
         navigate('/dashboard');
       } else {

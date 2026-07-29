@@ -1,159 +1,201 @@
-import React, { useEffect, useState } from 'react';
-import { getEmployees, createEmployee, deleteEmployee } from '../api/employeeService';
-import { getDepartments } from '../api/departmentService';
+import React, { useState, useEffect } from 'react';
+import axiosInstance from '../api/axiosInstance'; // axiosInstance yolunu doğru tanımladığından emin ol
 
-function EmployeeList() {
+export default function EmployeeList() {
   const [employees, setEmployees] = useState([]);
   const [departments, setDepartments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
   // Form State'leri
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [departmentId, setDepartmentId] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  // 1. Personelleri Getir
+  const fetchEmployees = async () => {
+    try {
+      const res = await axiosInstance.get('/Employees');
+      console.log("=== BACKEND'DEN GELEN PERSONEL LİSTESİ ===", res.data); // Konsoldan gelen objeleri incelemek için
+      setEmployees(res.data || []);
+    } catch (err) {
+      console.error("Personeller çekilirken hata:", err);
+    }
+  };
+
+  // 2. Departmanları Getir
+  const fetchDeps = async () => {
+    try {
+      const res = await axiosInstance.get('/Departments');
+      setDepartments(res.data || []);
+    } catch (err) {
+      console.error("Departmanlar çekilirken hata:", err);
+    }
+  };
 
   useEffect(() => {
-    fetchData();
+    fetchEmployees();
+    fetchDeps();
   }, []);
 
-  const fetchData = async () => {
+  // 3. Personel Ekle (POST)
+  const handleCreate = async (e) => {
+    e.preventDefault();
+
+    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
+      alert("Lütfen Ad, Soyad ve E-posta alanlarını doldurun!");
+      return;
+    }
+
+    setLoading(true);
+
+    // Backend hem PascalCase hem camelCase kabul etsin diye esnek payload:
+    const payload = {
+      firstName: firstName,
+      lastName: lastName,
+      FirstName: firstName,
+      LastName: lastName,
+      name: `${firstName} ${lastName}`,
+      email: email,
+      Email: email,
+      departmentId: departmentId ? Number(departmentId) : null,
+      DepartmentId: departmentId ? Number(departmentId) : null
+    };
+
     try {
-      setLoading(true);
-      const [empData, deptData] = await Promise.all([
-        getEmployees(),
-        getDepartments()
-      ]);
-      setEmployees(empData);
-      setDepartments(deptData);
+      await axiosInstance.post('/Employees', payload);
+      alert("Personel başarıyla eklendi! 🎉");
+      setFirstName('');
+      setLastName('');
+      setEmail('');
+      setDepartmentId('');
+      fetchEmployees();
     } catch (err) {
-      setError('Veriler yüklenirken bir hata oluştu.');
-      console.error(err);
+      console.error("Personel Ekleme Hatası Detayı:", err.response?.data || err);
+      alert("Personel eklenirken hata oluştu!");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCreate = async (e) => {
-    e.preventDefault();
-    if (!firstName || !lastName) return;
+  // 4. Personel Sil (DELETE)
+  const handleDelete = async (id) => {
+    if (!window.confirm(`ID: ${id} olan personeli silmek istediğinize emin misiniz?`)) return;
 
     try {
-      await createEmployee({
-        firstName,
-        lastName,
-        email,
-        departmentId: departmentId ? parseInt(departmentId) : null
-      });
-      setFirstName('');
-      setLastName('');
-      setEmail('');
-      setDepartmentId('');
-      fetchData();
+      // Baştaki eğik çizgi veya 'api' kalıplarından arındırılmış tam endpoint kullanımı:
+      await axiosInstance.delete(`Employees/${id}`);
+      alert("Personel başarıyla silindi!");
+      fetchEmployees();
     } catch (err) {
-      alert('Personel eklenirken hata oluştu!');
-    }
-  };
-
-  const handleDelete = async (id) => {
-    if (window.confirm('Bu personeli silmek istediğinize emin misiniz?')) {
-      try {
-        await deleteEmployee(id);
-        fetchData();
-      } catch (err) {
-        alert('Silme işlemi başarısız oldu.');
+      console.error("Personel Silme Hatası:", err.response?.data || err);
+      
+      if (err.response?.status === 404) {
+        alert("Silme isteği adrese ulaşamadı (404). Lütfen axiosInstance içindeki baseURL adresini kontrol edin.");
+      } else {
+        const errorMsg = err.response?.data?.message || err.response?.data || "Personel silinemedi! Bu personele bağlı zimmet kaydı olabilir.";
+        alert(typeof errorMsg === 'string' ? errorMsg : "Silme işlemi başarısız!");
       }
     }
   };
 
   return (
-    <div style={{ padding: '30px', color: '#fff', backgroundColor: '#18181b', minHeight: '80vh', fontFamily: 'Arial' }}>
+    <div style={{ padding: '30px', color: '#fff' }}>
       <h2>👥 Personel Yönetimi</h2>
 
-      {/* Yeni Personel Ekleme Formu */}
-      <form onSubmit={handleCreate} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr auto', gap: '10px', marginBottom: '30px', backgroundColor: '#27272a', padding: '15px', borderRadius: '8px' }}>
-        <input
-          type="text"
-          placeholder="Adı"
-          value={firstName}
-          onChange={(e) => setFirstName(e.target.value)}
-          required
-          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
+      {/* Personel Ekle Formu */}
+      <form onSubmit={handleCreate} style={{ marginBottom: '30px', display: 'flex', gap: '10px', backgroundColor: '#18181b', padding: '20px', borderRadius: '8px', flexWrap: 'wrap' }}>
+        <input 
+          type="text" 
+          placeholder="Ad *" 
+          value={firstName} 
+          onChange={(e) => setFirstName(e.target.value)} 
+          required 
+          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#27272a', color: '#fff', flex: '1', minWidth: '150px' }}
         />
-        <input
-          type="text"
-          placeholder="Soyadı"
-          value={lastName}
-          onChange={(e) => setLastName(e.target.value)}
-          required
-          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
+        <input 
+          type="text" 
+          placeholder="Soyad *" 
+          value={lastName} 
+          onChange={(e) => setLastName(e.target.value)} 
+          required 
+          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#27272a', color: '#fff', flex: '1', minWidth: '150px' }}
         />
-        <input
-          type="email"
-          placeholder="E-posta"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
+        <input 
+          type="email" 
+          placeholder="E-posta *" 
+          value={email} 
+          onChange={(e) => setEmail(e.target.value)} 
+          required 
+          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#27272a', color: '#fff', flex: '1.5', minWidth: '200px' }}
         />
         <select
           value={departmentId}
           onChange={(e) => setDepartmentId(e.target.value)}
-          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
+          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#27272a', color: '#fff', flex: '1', minWidth: '150px' }}
         >
-          <option value="">Departman Seçiniz...</option>
-          {departments.map((dept) => (
-            <option key={dept.id} value={dept.id}>
-              {dept.name || dept.departmentName}
+          <option value="">Departman Seçiniz</option>
+          {departments.map((d) => (
+            <option key={d.id || d.Id} value={d.id || d.Id}>
+              {d.name || d.Name}
             </option>
           ))}
         </select>
-        <button type="submit" style={{ padding: '10px 20px', backgroundColor: '#16a34a', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
-          + Ekle
+        <button 
+          type="submit" 
+          disabled={loading}
+          style={{ padding: '10px 20px', backgroundColor: '#10b981', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}
+        >
+          {loading ? 'Ekleniyor...' : '➕ Ekle'}
         </button>
       </form>
 
       {/* Personel Tablosu */}
-      {loading ? (
-        <p>Yükleniyor...</p>
-      ) : error ? (
-        <p style={{ color: '#ef4444' }}>{error}</p>
-      ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#27272a', borderRadius: '8px', overflow: 'hidden' }}>
-          <thead>
-            <tr style={{ backgroundColor: '#3f3f46', color: '#f4f4f5' }}>
-              <th style={{ padding: '12px' }}>ID</th>
-              <th style={{ padding: '12px' }}>Ad Soyad</th>
-              <th style={{ padding: '12px' }}>E-posta</th>
-              <th style={{ padding: '12px' }}>Departman</th>
-              <th style={{ padding: '12px' }}>İşlemler</th>
-            </tr>
-          </thead>
-          <tbody>
-            {employees.length === 0 ? (
-              <tr>
-                <td colSpan="5" style={{ padding: '15px', textAlign: 'center', color: '#a1a1aa' }}>Henüz kayıtlı bir personel bulunmuyor.</td>
-              </tr>
-            ) : (
-              employees.map((emp) => (
-                <tr key={emp.id} style={{ borderBottom: '1px solid #3f3f46' }}>
-                  <td style={{ padding: '12px' }}>{emp.id}</td>
-                  <td style={{ padding: '12px' }}>{`${emp.firstName || ''} ${emp.lastName || ''}`}</td>
-                  <td style={{ padding: '12px' }}>{emp.email || '-'}</td>
-                  <td style={{ padding: '12px' }}>{emp.departmentName || emp.department?.name || '-'}</td>
-                  <td style={{ padding: '12px' }}>
-                    <button onClick={() => handleDelete(emp.id)} style={{ padding: '6px 12px', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#18181b', borderRadius: '8px', overflow: 'hidden' }}>
+        <thead>
+          <tr style={{ backgroundColor: '#27272a', borderBottom: '1px solid #3f3f46' }}>
+            <th style={{ padding: '12px 15px' }}>ID</th>
+            <th style={{ padding: '12px 15px' }}>Ad</th>
+            <th style={{ padding: '12px 15px' }}>Soyad</th>
+            <th style={{ padding: '12px 15px' }}>E-Posta</th>
+            <th style={{ padding: '12px 15px' }}>Departman</th>
+            <th style={{ padding: '12px 15px' }}>İşlemler</th>
+          </tr>
+        </thead>
+        <tbody>
+          {employees && employees.length > 0 ? (
+            employees.map((emp) => {
+              // Backend'den gelebilecek TÜM ad ve soyad kombinasyonlarını kontrol et:
+              const displayFirstName = emp.firstName || emp.FirstName || emp.first_name || (emp.name ? emp.name.split(' ')[0] : '-');
+              const displayLastName = emp.lastName || emp.LastName || emp.last_name || (emp.name ? emp.name.split(' ').slice(1).join(' ') : '-');
+              const displayEmail = emp.email || emp.Email || '-';
+              const displayDept = emp.departmentName || emp.DepartmentName || emp.department?.name || emp.Department?.Name || 'Departmansız';
+
+              return (
+                <tr key={emp.id || emp.Id} style={{ borderBottom: '1px solid #27272a' }}>
+                  <td style={{ padding: '12px 15px' }}>{emp.id || emp.Id}</td>
+                  <td style={{ padding: '12px 15px' }}>{displayFirstName}</td>
+                  <td style={{ padding: '12px 15px' }}>{displayLastName}</td>
+                  <td style={{ padding: '12px 15px' }}>{displayEmail}</td>
+                  <td style={{ padding: '12px 15px' }}>{displayDept}</td>
+                  <td style={{ padding: '12px 15px' }}>
+                    <button 
+                      onClick={() => handleDelete(emp.id || emp.Id)}
+                      style={{ padding: '6px 12px', backgroundColor: '#ef4444', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                    >
                       Sil
                     </button>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      )}
+              );
+            })
+          ) : (
+            <tr>
+              <td colSpan="6" style={{ textAlign: 'center', padding: '20px', color: '#a1a1aa' }}>Henüz kayıtlı personel bulunamadı.</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
     </div>
   );
 }
-
-export default EmployeeList;

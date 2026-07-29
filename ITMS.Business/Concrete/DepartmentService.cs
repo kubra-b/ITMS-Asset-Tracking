@@ -49,4 +49,16 @@ public class DepartmentService : IDepartmentService
         await repo.AddAsync(department);
         await _unitOfWork.SaveChangesAsync();
     }
+ public async Task DeleteAsync(int id)
+{
+    var repo = _unitOfWork.GetRepository<Department>(); 
+
+    var department = await repo.GetByIdAsync(id);
+    if (department != null)
+    {
+        department.IsDeleted = true; // 👈 Fiziksel silmek yerine IsDeleted'ı true yapıyoruz
+        repo.Update(department);      // 👈 Veya sadece _unitOfWork.SaveChangesAsync()
+        await _unitOfWork.SaveChangesAsync();
+    }
+}
 }

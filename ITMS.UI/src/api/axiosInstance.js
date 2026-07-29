@@ -1,7 +1,7 @@
 import axios from 'axios';
 
-// Proxy kullandığımız için tam URL yerine sadece '/api' yazıyoruz
-const API_BASE_URL = '/api';
+// Backend portun 5044 olduğu için doğrudan adresi veriyoruz:
+const API_BASE_URL = 'http://localhost:5044/api';
 
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
