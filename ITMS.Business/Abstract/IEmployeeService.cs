@@ -7,10 +7,10 @@ using System.Threading.Tasks;
 using ITMS.Business.DTOs.Employee;
 
 namespace ITMS.Business.Abstract;
-
 public interface IEmployeeService
 {
     Task<List<EmployeeListDto>> GetAllAsync();
     Task CreateAsync(CreateEmployeeDto dto);
     Task DeleteAsync(int id);
+  
 }

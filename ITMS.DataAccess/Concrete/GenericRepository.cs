@@ -6,7 +6,6 @@ using System.Text;
 using System.Threading.Tasks;
 using ITMS.DataAccess.Abstract;
 using ITMS.Entities.Common;
-using ITMS.Entities.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace ITMS.DataAccess.Concrete
@@ -55,5 +54,10 @@ namespace ITMS.DataAccess.Concrete
             entity.UpdatedDate = DateTime.UtcNow;
             _dbSet.Update(entity);
         }
+
+        public void Delete(T entity)
+{
+    _context.Set<T>().Remove(entity); // veya sende _dbSet.Remove(entity); şeklindedir
+}
     }
 }

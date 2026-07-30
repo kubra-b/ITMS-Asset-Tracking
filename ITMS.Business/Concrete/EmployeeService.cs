@@ -70,9 +70,8 @@ public class EmployeeService : IEmployeeService
 
     if (employee != null)
     {
-        await employeeRepo.DeleteAsync(employee); // Delete yerine DeleteAsync
+        employeeRepo.Delete(employee); // Artık tıkır tıkır tanıyacak!
         await _unitOfWork.SaveChangesAsync();
-        
     }
 }
 }

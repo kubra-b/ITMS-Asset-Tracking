@@ -5,7 +5,7 @@ using System.Linq.Expressions;
 using System.Text;
 using System.Threading.Tasks;
 using ITMS.Entities.Common;
-using ITMS.Entities.Common;
+
 
 namespace ITMS.DataAccess.Abstract
 {
@@ -17,5 +17,6 @@ namespace ITMS.DataAccess.Abstract
         Task AddAsync(T entity);
         void Update(T entity);
         void SoftDelete(T entity); // Fiziksel silme yerine IsDeleted = true yapar
+        void Delete(T entity);
     }
 }

@@ -6,6 +6,7 @@ import { getEmployees } from '../api/employeeService';
 
 function AssignmentList() {
   const [assignments, setAssignments] = useState([]);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
   const [assets, setAssets] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -155,19 +156,18 @@ function AssignmentList() {
           ))}
         </select>
 
-        <select
-          value={employeeId}
-          onChange={(e) => setEmployeeId(e.target.value)}
-          required
-          style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
-        >
-          <option value="">Personel Seçiniz...</option>
-          {employees.map((emp) => (
-            <option key={emp.id} value={emp.id}>
-              {emp.firstName} {emp.lastName}
-            </option>
-          ))}
-        </select>
+       <select 
+  value={selectedEmployeeId} 
+  onChange={(e) => setSelectedEmployeeId(e.target.value)}
+>
+  <option value="">Personel Seçiniz...</option>
+  {employees.map((emp) => (
+    // emp.id veya emp.employeeId (DTO'nda hangisiyse)
+    <option key={emp.id} value={emp.id}> 
+      {emp.firstName} {emp.lastName}  {/* veya emp.fullName */}
+    </option>
+  ))}
+</select>
 
         <button type="submit" style={{ padding: '10px 20px', backgroundColor: '#16a34a', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
           + Zimmetle
