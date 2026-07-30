@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import * as XLSX from 'xlsx'; // 🟢 1. XLSX import edildi
+import * as XLSX from 'xlsx';
 import { getAssignments, createAssignment, deleteAssignment } from '../api/assignmentService';
 import { getAssets } from '../api/assetService';
 import { getEmployees } from '../api/employeeService';
 
 function AssignmentList() {
   const [assignments, setAssignments] = useState([]);
-  const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
   const [assets, setAssets] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -15,10 +14,11 @@ function AssignmentList() {
   // 🔍 Arama State'i
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Form State'leri
+  // 📝 Form State'leri (Seçilen Cihaz ve Personel)
   const [assetId, setAssetId] = useState('');
   const [employeeId, setEmployeeId] = useState('');
 
+  // 🚀 Verileri Tek Bir Yerden Yükleme
   useEffect(() => {
     fetchData();
   }, []);
@@ -31,9 +31,9 @@ function AssignmentList() {
         getAssets(),
         getEmployees()
       ]);
-      setAssignments(assignData);
-      setAssets(assetData);
-      setEmployees(empData);
+      setAssignments(assignData || []);
+      setAssets(assetData || []);
+      setEmployees(empData || []);
     } catch (err) {
       setError('Veriler yüklenirken bir hata oluştu.');
       console.error(err);
@@ -42,24 +42,37 @@ function AssignmentList() {
     }
   };
 
+  // ➕ Yeni Zimmet Oluşturma Fonksiyonu (handleCreate)
   const handleCreate = async (e) => {
-    e.preventDefault();
-    if (!assetId || !employeeId) return;
+  e.preventDefault();
 
-    try {
-      await createAssignment({
-        assetId: parseInt(assetId),
-        employeeId: parseInt(employeeId),
-        assignedDate: new Date().toISOString()
-      });
-      setAssetId('');
-      setEmployeeId('');
-      fetchData();
-    } catch (err) {
-      alert('Zimmet ataması yapılırken bir hata oluştu!');
-    }
-  };
+  if (!assetId || !employeeId) {
+    alert("Lütfen hem cihaz hem de personel seçiniz!");
+    return;
+  }
 
+  try {
+    // Backend DTO'na uygun format:
+    const payload = {
+      assetId: Number(assetId),
+      employeeId: Number(employeeId),
+      assignedDate: new Date().toISOString(), // Eğer backend tarih zorunlu tutuyorsa
+      notes: "Arayüzden eklendi"              // Eğer notes alanı zorunluysa
+    };
+
+    await createAssignment(payload);
+    alert("Zimmet ataması başarıyla yapıldı!");
+    
+    setAssetId('');
+    setEmployeeId('');
+    fetchData();
+  } catch (err) {
+    console.error("Zimmet atanırken hata oluştu:", err);
+    alert("Zimmet atanırken bir hata oluştu.");
+  }
+};
+
+  // 🗑️ Zimmet Silme / Kaldırma
   const handleDelete = async (id) => {
     if (window.confirm('Bu zimmet kaydını kaldırmak istediğinize emin misiniz?')) {
       try {
@@ -71,7 +84,7 @@ function AssignmentList() {
     }
   };
 
-  // 🟢 2. Excel İndirme Fonksiyonu
+  // 🟢 Excel İndirme Fonksiyonu
   const exportToExcel = () => {
     const dataToExport = filteredAssignments.map((item) => ({
       'Zimmet ID': item.id,
@@ -98,7 +111,7 @@ function AssignmentList() {
   return (
     <div style={{ padding: '30px', color: '#fff', backgroundColor: '#18181b', minHeight: '80vh', fontFamily: 'Arial' }}>
       
-      {/* Başlık, Arama Kutusu ve Excel Butonu */}
+      {/* Üst Kısım: Başlık, Arama Kutusu ve Excel Butonu */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <h2>📋 Zimmet Atama Yönetimi</h2>
 
@@ -119,7 +132,6 @@ function AssignmentList() {
             }}
           />
 
-          {/* 🟢 Excel İndir Butonu */}
           <button
             onClick={exportToExcel}
             style={{
@@ -149,25 +161,26 @@ function AssignmentList() {
           style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
         >
           <option value="">Varlık (Cihaz) Seçiniz...</option>
-          {assets.map((asset) => (
+          {Array.isArray(assets) && assets.map((asset) => (
             <option key={asset.id} value={asset.id}>
               {asset.name || asset.assetName || 'Cihaz'} - (SN: {asset.serialNumber || 'Yok'})
             </option>
           ))}
         </select>
 
-       <select 
-  value={selectedEmployeeId} 
-  onChange={(e) => setSelectedEmployeeId(e.target.value)}
->
-  <option value="">Personel Seçiniz...</option>
-  {employees.map((emp) => (
-    // emp.id veya emp.employeeId (DTO'nda hangisiyse)
-    <option key={emp.id} value={emp.id}> 
-      {emp.firstName} {emp.lastName}  {/* veya emp.fullName */}
-    </option>
-  ))}
-</select>
+        <select 
+          value={employeeId} 
+          onChange={(e) => setEmployeeId(e.target.value)}
+          required
+          style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
+        >
+          <option value="">Personel Seçiniz...</option>
+          {Array.isArray(employees) && employees.map((emp) => (
+            <option key={emp.id} value={emp.id}>
+              {emp.firstName ? `${emp.firstName} ${emp.lastName}` : (emp.fullName || emp.name || `Personel #${emp.id}`)}
+            </option>
+          ))}
+        </select>
 
         <button type="submit" style={{ padding: '10px 20px', backgroundColor: '#16a34a', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
           + Zimmetle
