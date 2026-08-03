@@ -30,34 +30,40 @@ function AssetList() {
   };
 
   // ➕ Yeni Varlık Ekleme
- const handleSubmit = async (e) => {
-  e.preventDefault();
-  try {
-    const payload = {
-      assetTag: assetTag,
-      serialNumber: serialNumber,
-      modelName: modelName, // 💡 Backend'in döndürdüğü 'modelName' alanı ile eşleştirdik
-      model: modelName,     // Güvenlik için tutuyoruz
-      categoryId: 1,
-      brandId: 1,
-      modelId: 1
-    };
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-    console.log("Gönderilen Yeni Payload:", payload);
+    // Model boşsa gönderme
+    if (!modelName.trim()) {
+      alert("Lütfen bir model adı giriniz!");
+      return;
+    }
 
-    await createAsset(payload);
-    alert('Demirbaş başarıyla kaydedildi.');
+    try {
+      // 🎯 Sadece yazılan metni gönderiyoruz! Sabit modelId: 1 KALDIRILDI.
+      const payload = {
+        assetTag: assetTag.trim(),
+        serialNumber: serialNumber.trim(),
+        modelName: modelName.trim(),
+        categoryId: 1,
+        brandId: 1
+      };
 
-    // Formu temizle ve verileri yenile
-    setAssetTag('');
-    setSerialNumber('');
-    setModelName('');
-    fetchAssets();
-  } catch (err) {
-    console.error("Ekleme hatası:", err);
-    alert('Varlık eklenirken bir hata oluştu.');
-  }
-};
+      console.log("Gönderilen Yeni Payload:", payload);
+
+      await createAsset(payload);
+      alert('Demirbaş başarıyla kaydedildi.');
+
+      // Formu temizle ve verileri yenile
+      setAssetTag('');
+      setSerialNumber('');
+      setModelName('');
+      fetchAssets();
+    } catch (err) {
+      console.error("Ekleme hatası:", err);
+      alert('Varlık eklenirken bir hata oluştu.');
+    }
+  };
 
   // 🗑️ Varlık Silme
   const handleDelete = async (id) => {
@@ -65,10 +71,10 @@ function AssetList() {
       try {
         await deleteAsset(id);
         alert('Demirbaş başarıyla silindi.');
-        fetchAssets(); // Listeyi güncelle
+        fetchAssets();
       } catch (err) {
         console.error("Silme hatası:", err);
-        alert('Demirbaş silinirken bir hata oluştu. (Aktif zimmeti olabilir!)');
+        alert('Demirbaş silinirken bir hata oluştu.');
       }
     }
   };
@@ -95,11 +101,13 @@ function AssetList() {
           required
           style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
         />
+        {/* 🎯 REQUIRED EKLENDİ - Doldurmadan formu gönderemezsin */}
         <input
           type="text"
-          placeholder="Model"
+          placeholder="Model Giriniz (Örn: ThinkPad X1)"
           value={modelName}
           onChange={(e) => setModelName(e.target.value)}
+          required
           style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
         />
         <button type="submit" style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
@@ -136,11 +144,9 @@ function AssetList() {
                   <td style={{ padding: '12px' }}>{item.id}</td>
                   <td style={{ padding: '12px' }}>{item.assetTag || item.name || '-'}</td>
                   <td style={{ padding: '12px' }}>{item.serialNumber || '-'}</td>
-                  {/* Model ismi farklı alan adlarında gelebileceği için hepsi kontrol ediliyor: */}
                   <td style={{ padding: '12px' }}>
-                    {item.modelName || item.model || (item.modelObj ? item.modelObj.name : '-')}
-                  </td>
-                  
+  {item.modelName || item.modelName === '' ? (item.modelName || '-') : (item.model || '-')}
+</td>
                   <td style={{ padding: '12px' }}>
                     <button
                       onClick={() => handleDelete(item.id)}

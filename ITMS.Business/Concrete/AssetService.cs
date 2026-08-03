@@ -19,23 +19,32 @@ public class AssetService : IAssetService
     {
         _unitOfWork = unitOfWork;
     }
+public async Task<IEnumerable<AssetListDto>> GetAllAssetsAsync()
+{
+    var repo = _unitOfWork.GetRepository<Asset>();
+    var modelRepo = _unitOfWork.GetRepository<AssetModel>(); // 👈 AssetModel yaptık!
 
-    public async Task<IEnumerable<AssetListDto>> GetAllAssetsAsync()
-    {
-        var repo = _unitOfWork.GetRepository<Asset>();
-        var assets = await repo.GetAllAsync();
+    var assets = await repo.GetAllAsync();
+    var models = await modelRepo.GetAllAsync();
 
-        // Şimdilik manuel mapleme yapıyoruz
-        return assets.Select(a => new AssetListDto
+    return assets
+        .Where(a => !a.IsDeleted)
+        .Select(a =>
         {
-            Id = a.Id,
-            AssetTag = a.AssetTag,
-            SerialNumber = a.SerialNumber,
-            Status = a.Status.ToString(),
-            Cost = a.Cost,
-            PurchaseDate = a.PurchaseDate
+            var model = models.FirstOrDefault(m => m.Id == a.ModelId);
+
+            return new AssetListDto
+            {
+                Id = a.Id,
+                AssetTag = a.AssetTag,
+                SerialNumber = a.SerialNumber,
+                Status = a.Status.ToString(),
+                ModelName = model != null ? model.Name : "-", // 👈 Model adını aldık
+                Cost = a.Cost,
+                PurchaseDate = a.PurchaseDate
+            };
         });
-    }
+}
 
     public async Task<AssetListDto?> GetAssetByIdAsync(int id)
     {
@@ -55,26 +64,56 @@ public class AssetService : IAssetService
         };
     }
 
-    public async Task CreateAssetAsync(AssetCreateDto dto)
+  public async Task CreateAssetAsync(AssetCreateDto dto)
+{
+    var repo = _unitOfWork.GetRepository<Asset>();
+    var modelRepo = _unitOfWork.GetRepository<AssetModel>();
+
+    int targetModelId = 1; // Varsayılan ID
+
+    // Frontend'den modelName geldiyse kontrol et
+    if (!string.IsNullOrWhiteSpace(dto.ModelName))
     {
-        var repo = _unitOfWork.GetRepository<Asset>();
+        var allModels = await modelRepo.GetAllAsync();
+        var existingModel = allModels.FirstOrDefault(m => m.Name.ToLower() == dto.ModelName.Trim().ToLower());
 
-        var newAsset = new Asset
+        if (existingModel != null)
         {
-            AssetTag = dto.AssetTag,
-            SerialNumber = dto.SerialNumber,
-            CategoryId = dto.CategoryId,
-            BrandId = dto.BrandId,
-            ModelId = dto.ModelId,
-            Cost = dto.Cost,
-            PurchaseDate = dto.PurchaseDate,
-            WarrantyEndDate = dto.WarrantyEndDate,
-            Notes = dto.Notes
-        };
+            targetModelId = existingModel.Id;
+        }
+        else
+        {
+            // 🎯 KRİTİK NOKTA: Model oluştururken BrandId de vermek zorundayız!
+           // 🎯 KRİTİK NOKTA: Model oluştururken BrandId de vermek zorundayız!
+var newModel = new AssetModel
+{
+    Name = dto.ModelName.Trim(),
+    BrandId = dto.BrandId ?? 1
+};
 
-        await repo.AddAsync(newAsset);
-        await _unitOfWork.SaveChangesAsync();
+            await modelRepo.AddAsync(newModel);
+            await _unitOfWork.SaveChangesAsync(); // Yeni model DB'ye yazıldı ve Id üretildi
+            
+            targetModelId = newModel.Id; // Gerçekleşen yeni ID alındı
+        }
     }
+
+    var newAsset = new Asset
+    {
+        AssetTag = dto.AssetTag ?? string.Empty,
+        SerialNumber = dto.SerialNumber ?? string.Empty,
+        CategoryId = dto.CategoryId > 0 ? dto.CategoryId : 1,
+        BrandId = dto.BrandId > 0 ? dto.BrandId : 1,
+        ModelId = targetModelId, // 👈 Artık yeni eklenen modelin ID'si başarıyla buraya atanacak
+        Cost = dto.Cost,
+        PurchaseDate = dto.PurchaseDate,
+        WarrantyEndDate = dto.WarrantyEndDate,
+        Notes = dto.Notes
+    };
+
+    await repo.AddAsync(newAsset);
+    await _unitOfWork.SaveChangesAsync();
+}
 
     public async Task DeleteAssetAsync(int id)
     {

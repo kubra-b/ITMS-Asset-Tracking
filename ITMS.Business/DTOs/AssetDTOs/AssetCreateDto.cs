@@ -18,4 +18,5 @@ public class AssetCreateDto
     public DateTime PurchaseDate { get; set; }
     public DateTime? WarrantyEndDate { get; set; }
     public string? Notes { get; set; }
+    public string? ModelName { get; set; }
 }

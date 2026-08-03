@@ -42,6 +42,8 @@ function AssignmentList() {
     }
   };
 
+  
+
   // ➕ Yeni Zimmet Oluşturma Fonksiyonu (handleCreate)
 const handleCreate = async (e) => {
   e.preventDefault();
@@ -214,7 +216,9 @@ const handleCreate = async (e) => {
               filteredAssignments.map((item) => (
                 <tr key={item.id} style={{ borderBottom: '1px solid #3f3f46' }}>
                   <td style={{ padding: '12px' }}>{item.id}</td>
-                  <td style={{ padding: '12px' }}>{item.assetName || item.asset?.name || '-'}</td>
+                  <td style={{ padding: '12px' }}>
+  {item.assetTag || item.assetName || item.asset?.name || '-'}
+</td>
                   <td style={{ padding: '12px' }}>{item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '-')}</td>
                   <td style={{ padding: '12px' }}>{item.assignedDate ? new Date(item.assignedDate).toLocaleDateString('tr-TR') : '-'}</td>
                   <td style={{ padding: '12px' }}>

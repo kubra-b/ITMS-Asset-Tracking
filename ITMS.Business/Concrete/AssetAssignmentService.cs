@@ -20,55 +20,60 @@ public class AssetAssignmentService : IAssetAssignmentService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<List<AssignmentListDto>> GetAllAsync()
-    {
-        var assignmentRepo = _unitOfWork.GetRepository<AssetAssignment>();
-        var assetRepo = _unitOfWork.GetRepository<Asset>();
-        var employeeRepo = _unitOfWork.GetRepository<Employee>();
+   public async Task<List<AssignmentListDto>> GetAllAsync()
+{
+    var assignmentRepo = _unitOfWork.GetRepository<AssetAssignment>();
+    var assetRepo = _unitOfWork.GetRepository<Asset>();
+    var employeeRepo = _unitOfWork.GetRepository<Employee>();
 
-        var assignments = await assignmentRepo.GetAllAsync();
-        var assets = await assetRepo.GetAllAsync();
-        var employees = await employeeRepo.GetAllAsync();
+    var assignments = await assignmentRepo.GetAllAsync();
+    var assets = await assetRepo.GetAllAsync();
+    var employees = await employeeRepo.GetAllAsync();
 
-        return assignments
-            .Where(a => !a.IsDeleted)
-            .Select(a =>
+    return assignments
+        .Where(a => !a.IsDeleted)
+        .Select(a =>
+        {
+            var asset = assets.FirstOrDefault(ast => ast.Id == a.AssetId);
+            var employee = employees.FirstOrDefault(emp => emp.Id == a.EmployeeId);
+
+            // 🎯 Varlık adını kontrol ediyoruz (Name, AssetName veya SerialNumber hangisi varsa)
+            string displayName = asset != null 
+    ? (!string.IsNullOrEmpty(asset.SerialNumber) ? asset.SerialNumber : "Cihaz #" + asset.Id) 
+    : "Bilinmiyor";
+
+            return new AssignmentListDto
             {
-                var asset = assets.FirstOrDefault(ast => ast.Id == a.AssetId);
-                var employee = employees.FirstOrDefault(emp => emp.Id == a.EmployeeId);
+                Id = a.Id,
+                AssetId = a.AssetId,
+                AssetTag = displayName, // 👈 Güncellenen güvenli ad
+                EmployeeName = employee != null ? $"{employee.FirstName} {employee.LastName}" : "Bilinmiyor",
+                AssignedDate = a.AssignedDate,
+                ReturnDate = a.ReturnDate,
+                Notes = a.Notes,
+                IsActive = a.ReturnDate == null
+            };
+        }).ToList();
+}
+    
 
-                return new AssignmentListDto
-                {
-                    Id = a.Id,
-                    AssetId = a.AssetId,
-                    AssetTag = asset?.AssetTag ?? "Bilinmiyor",
-                    EmployeeName = employee != null ? $"{employee.FirstName} {employee.LastName}" : "Bilinmiyor",
-                    AssignedDate = a.AssignedDate,
-                    ReturnDate = a.ReturnDate,
-                    Notes = a.Notes,
-                    IsActive = a.ReturnDate == null
-                };
-            }).ToList();
-    }
-
-  public async Task AssignAssetAsync(CreateAssignmentDto dto)
+public async Task AssignAssetAsync(CreateAssignmentDto dto)
 {
     var assignmentRepo = _unitOfWork.GetRepository<AssetAssignment>();
     var userRepo = _unitOfWork.GetRepository<User>();
 
-    // Veritabanındaki mevcut kullanıcıları çekiyoruz
+    // Veritabanındaki ilk mevcut kullanıcıyı alıyoruz
     var users = await userRepo.GetAllAsync();
-    var firstUser = users.FirstOrDefault();
+    var existingUser = users.FirstOrDefault();
 
-    // KRİTİK: Eğer DB'de kullanıcı yoksa veya bulunamadıysa 
-    // Foreign Key hatası vermemesi için geçerli ID'yi alıyoruz:
-    int assignedByUserId = firstUser != null ? firstUser.Id : 1;
+    // AssignedByUserId int (non-nullable) olduğu için tipini kesinlikle 'int' yapıyoruz
+    int safeUserId = existingUser != null ? existingUser.Id : 1;
 
     var assignment = new AssetAssignment
     {
         AssetId = dto.AssetId,
         EmployeeId = dto.EmployeeId,
-        AssignedByUserId = assignedByUserId, // 👈 Foreign Key hatasını önleyen atama
+        AssignedByUserId = safeUserId, // 👈 Artık hem C# tip hatası vermeyecek hem DB patlamayacak
         AssignedDate = DateTime.UtcNow,
         Notes = dto.Notes ?? "Arayüzden atandı",
         IsDeleted = false,
