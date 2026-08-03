@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Mvc;
 using ITMS.Business.Abstract;
 using ITMS.Business.DTOs.AssetDTOs;
-using Microsoft.AspNetCore.Mvc;
 
 namespace ITMS.API.Controllers;
 

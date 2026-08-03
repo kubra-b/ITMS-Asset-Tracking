@@ -43,35 +43,35 @@ function AssignmentList() {
   };
 
   // ➕ Yeni Zimmet Oluşturma Fonksiyonu (handleCreate)
-  const handleCreate = async (e) => {
+const handleCreate = async (e) => {
   e.preventDefault();
 
   if (!assetId || !employeeId) {
-    alert("Lütfen hem cihaz hem de personel seçiniz!");
+    alert("Lütfen hem varlık hem de personel seçiniz.");
     return;
   }
 
-  try {
-    // Backend DTO'na uygun format:
-    const payload = {
-      assetId: Number(assetId),
-      employeeId: Number(employeeId),
-      assignedDate: new Date().toISOString(), // Eğer backend tarih zorunlu tutuyorsa
-      notes: "Arayüzden eklendi"              // Eğer notes alanı zorunluysa
-    };
+  const payload = {
+    assetId: Number(assetId),
+    employeeId: Number(employeeId),
+    notes: 'Arayüzden atandı'
+  };
 
+  try {
     await createAssignment(payload);
-    alert("Zimmet ataması başarıyla yapıldı!");
-    
+    alert('Demirbaş başarıyla zimmetlendi.');
     setAssetId('');
     setEmployeeId('');
-    fetchData();
+    fetchData(); // Varsa listeyi yenileme fonksiyonun
   } catch (err) {
     console.error("Zimmet atanırken hata oluştu:", err);
-    alert("Zimmet atanırken bir hata oluştu.");
+    // Backend'den dönen gerçek hata mesajını konsola basıyoruz
+    if (err.response && err.response.data) {
+      console.log("Backend Hata Detayı:", err.response.data);
+    }
+    alert('Zimmet atanırken bir hata oluştu.');
   }
 };
-
   // 🗑️ Zimmet Silme / Kaldırma
   const handleDelete = async (id) => {
     if (window.confirm('Bu zimmet kaydını kaldırmak istediğinize emin misiniz?')) {

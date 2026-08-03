@@ -151,51 +151,44 @@ export default function EmployeeList() {
       </form>
 
       {/* Personel Tablosu */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#18181b', borderRadius: '8px', overflow: 'hidden' }}>
-        <thead>
-          <tr style={{ backgroundColor: '#27272a', borderBottom: '1px solid #3f3f46' }}>
-            <th style={{ padding: '12px 15px' }}>ID</th>
-            <th style={{ padding: '12px 15px' }}>Ad</th>
-            <th style={{ padding: '12px 15px' }}>Soyad</th>
-            <th style={{ padding: '12px 15px' }}>E-Posta</th>
-            <th style={{ padding: '12px 15px' }}>Departman</th>
-            <th style={{ padding: '12px 15px' }}>İşlemler</th>
-          </tr>
-        </thead>
-        <tbody>
-          {employees && employees.length > 0 ? (
-            employees.map((emp) => {
-              // Backend'den gelebilecek TÜM ad ve soyad kombinasyonlarını kontrol et:
-              const displayFirstName = emp.firstName || emp.FirstName || emp.first_name || (emp.name ? emp.name.split(' ')[0] : '-');
-              const displayLastName = emp.lastName || emp.LastName || emp.last_name || (emp.name ? emp.name.split(' ').slice(1).join(' ') : '-');
-              const displayEmail = emp.email || emp.Email || '-';
-              const displayDept = emp.departmentName || emp.DepartmentName || emp.department?.name || emp.Department?.Name || 'Departmansız';
-
-              return (
-                <tr key={emp.id || emp.Id} style={{ borderBottom: '1px solid #27272a' }}>
-                  <td style={{ padding: '12px 15px' }}>{emp.id || emp.Id}</td>
-                  <td style={{ padding: '12px 15px' }}>{displayFirstName}</td>
-                  <td style={{ padding: '12px 15px' }}>{displayLastName}</td>
-                  <td style={{ padding: '12px 15px' }}>{displayEmail}</td>
-                  <td style={{ padding: '12px 15px' }}>{displayDept}</td>
-                  <td style={{ padding: '12px 15px' }}>
-                    <button 
-                      onClick={() => handleDelete(emp.id || emp.Id)}
-                      style={{ padding: '6px 12px', backgroundColor: '#ef4444', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-                    >
-                      Sil
-                    </button>
-                  </td>
-                </tr>
-              );
-            })
-          ) : (
-            <tr>
-              <td colSpan="6" style={{ textAlign: 'center', padding: '20px', color: '#a1a1aa' }}>Henüz kayıtlı personel bulunamadı.</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#27272a', borderRadius: '8px', overflow: 'hidden' }}>
+  <thead>
+  <tr style={{ backgroundColor: '#3f3f46', color: '#f4f4f5' }}>
+    <th style={{ padding: '12px' }}>ID</th>
+    <th style={{ padding: '12px' }}>Ad Soyad</th>
+    <th style={{ padding: '12px' }}>E-Posta</th>
+    <th style={{ padding: '12px' }}>Departman</th>
+    <th style={{ padding: '12px' }}>İşlemler</th>
+  </tr>
+</thead>
+  <tbody>
+    {employees.length === 0 ? (
+      <tr>
+        <td colSpan="5" style={{ padding: '15px', textAlign: 'center', color: '#a1a1aa' }}>
+          Henüz kayıtlı personel bulunmuyor.
+        </td>
+      </tr>
+    ) : (
+      employees.map((item) => (
+        <tr key={item.id} style={{ borderBottom: '1px solid #3f3f46' }}>
+          <td style={{ padding: '12px' }}>{item.id}</td>
+          {/* 🎯 Backend'den gelen fullName'i doğrudan basıyoruz: */}
+          <td style={{ padding: '12px' }}>{item.fullName || '-'}</td>
+          <td style={{ padding: '12px' }}>{item.email || '-'}</td>
+          <td style={{ padding: '12px' }}>{item.departmentName || '-'}</td>
+          <td style={{ padding: '12px' }}>
+            <button
+              onClick={() => handleDelete(item.id)}
+              style={{ padding: '6px 12px', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+            >
+              Sil
+            </button>
+          </td>
+        </tr>
+      ))
+    )}
+  </tbody>
+</table>
     </div>
   );
 }

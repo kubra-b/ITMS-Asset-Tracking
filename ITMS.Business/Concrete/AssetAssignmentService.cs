@@ -51,24 +51,33 @@ public class AssetAssignmentService : IAssetAssignmentService
             }).ToList();
     }
 
-    public async Task AssignAssetAsync(CreateAssignmentDto dto)
+  public async Task AssignAssetAsync(CreateAssignmentDto dto)
+{
+    var assignmentRepo = _unitOfWork.GetRepository<AssetAssignment>();
+    var userRepo = _unitOfWork.GetRepository<User>();
+
+    // Veritabanındaki mevcut kullanıcıları çekiyoruz
+    var users = await userRepo.GetAllAsync();
+    var firstUser = users.FirstOrDefault();
+
+    // KRİTİK: Eğer DB'de kullanıcı yoksa veya bulunamadıysa 
+    // Foreign Key hatası vermemesi için geçerli ID'yi alıyoruz:
+    int assignedByUserId = firstUser != null ? firstUser.Id : 1;
+
+    var assignment = new AssetAssignment
     {
-        var assignmentRepo = _unitOfWork.GetRepository<AssetAssignment>();
+        AssetId = dto.AssetId,
+        EmployeeId = dto.EmployeeId,
+        AssignedByUserId = assignedByUserId, // 👈 Foreign Key hatasını önleyen atama
+        AssignedDate = DateTime.UtcNow,
+        Notes = dto.Notes ?? "Arayüzden atandı",
+        IsDeleted = false,
+        CreatedDate = DateTime.UtcNow
+    };
 
-        var assignment = new AssetAssignment
-        {
-            AssetId = dto.AssetId,
-            EmployeeId = dto.EmployeeId,
-            AssignedDate = DateTime.UtcNow,
-            Notes = dto.Notes,
-            IsDeleted = false,
-            CreatedDate = DateTime.UtcNow
-        };
-
-        await assignmentRepo.AddAsync(assignment);
-        await _unitOfWork.SaveChangesAsync();
-    }
-
+    await assignmentRepo.AddAsync(assignment);
+    await _unitOfWork.SaveChangesAsync();
+}
     public async Task ReturnAssetAsync(int assignmentId)
     {
         var assignmentRepo = _unitOfWork.GetRepository<AssetAssignment>();
