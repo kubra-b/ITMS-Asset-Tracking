@@ -33,6 +33,7 @@ public class EmployeeService : IEmployeeService
             .Select(e => new EmployeeListDto
             {
                 Id = e.Id,
+                RegistrationNumber = e.RegistrationNumber,
                 FullName = $"{e.FirstName} {e.LastName}",
                 Email = e.Email,
                 Title = dtoTitleGetir(e), // Unvan kontrolü
@@ -53,6 +54,7 @@ public class EmployeeService : IEmployeeService
         var employee = new Employee
         {
             FirstName = dto.FirstName,
+            RegistrationNumber = dto.RegistrationNumber?.Trim() ?? string.Empty,
             LastName = dto.LastName,
             Email = dto.Email,
             DepartmentId = dto.DepartmentId,

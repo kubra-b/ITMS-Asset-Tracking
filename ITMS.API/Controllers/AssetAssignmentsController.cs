@@ -35,4 +35,11 @@ public class AssetAssignmentsController : ControllerBase
         await _assignmentService.ReturnAssetAsync(id);
         return Ok(new { message = "Demirbaş iade alındı." });
     }
+    [HttpDelete("{id}")]
+public async Task<IActionResult> Delete(int id)
+{
+    // 🎯 Düzeltildi: ReturnAssetAsync yerine DeleteAsync çağrılıyor
+    await _assignmentService.DeleteAsync(id); 
+    return Ok(new { message = "Zimmet kaydı başarıyla silindi." });
+}
 }

@@ -6,6 +6,7 @@ export default function EmployeeList() {
   const [departments, setDepartments] = useState([]);
 
   // Form State'leri
+  const [registrationNumber, setRegistrationNumber] = useState(''); // 🎯 Sicil No Eklendi
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -42,8 +43,8 @@ export default function EmployeeList() {
   const handleCreate = async (e) => {
     e.preventDefault();
 
-    if (!firstName.trim() || !lastName.trim() || !email.trim()) {
-      alert("Lütfen Ad, Soyad ve E-posta alanlarını doldurun!");
+    if (!registrationNumber.trim() || !firstName.trim() || !lastName.trim() || !email.trim()) {
+      alert("Lütfen Sicil No, Ad, Soyad ve E-posta alanlarını doldurun!");
       return;
     }
 
@@ -51,6 +52,8 @@ export default function EmployeeList() {
 
     // Backend hem PascalCase hem camelCase kabul etsin diye esnek payload:
     const payload = {
+      registrationNumber: registrationNumber.trim(),
+      RegistrationNumber: registrationNumber.trim(),
       firstName: firstName,
       lastName: lastName,
       FirstName: firstName,
@@ -65,6 +68,7 @@ export default function EmployeeList() {
     try {
       await axiosInstance.post('/Employees', payload);
       alert("Personel başarıyla eklendi! 🎉");
+      setRegistrationNumber(''); // Formu Temizle
       setFirstName('');
       setLastName('');
       setEmail('');
@@ -83,7 +87,6 @@ export default function EmployeeList() {
     if (!window.confirm(`ID: ${id} olan personeli silmek istediğinize emin misiniz?`)) return;
 
     try {
-      // Baştaki eğik çizgi veya 'api' kalıplarından arındırılmış tam endpoint kullanımı:
       await axiosInstance.delete(`Employees/${id}`);
       alert("Personel başarıyla silindi!");
       fetchEmployees();
@@ -105,30 +108,44 @@ export default function EmployeeList() {
 
       {/* Personel Ekle Formu */}
       <form onSubmit={handleCreate} style={{ marginBottom: '30px', display: 'flex', gap: '10px', backgroundColor: '#18181b', padding: '20px', borderRadius: '8px', flexWrap: 'wrap' }}>
+        
+        {/* 🎯 Sicil No Kutucuğu Eklendi */}
+        <input 
+          type="text" 
+          placeholder="Sicil No *" 
+          value={registrationNumber} 
+          onChange={(e) => setRegistrationNumber(e.target.value)} 
+          required 
+          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#27272a', color: '#fff', flex: '1', minWidth: '120px' }}
+        />
+
         <input 
           type="text" 
           placeholder="Ad *" 
           value={firstName} 
           onChange={(e) => setFirstName(e.target.value)} 
           required 
-          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#27272a', color: '#fff', flex: '1', minWidth: '150px' }}
+          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#27272a', color: '#fff', flex: '1', minWidth: '130px' }}
         />
+
         <input 
           type="text" 
           placeholder="Soyad *" 
           value={lastName} 
           onChange={(e) => setLastName(e.target.value)} 
           required 
-          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#27272a', color: '#fff', flex: '1', minWidth: '150px' }}
+          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#27272a', color: '#fff', flex: '1', minWidth: '130px' }}
         />
+
         <input 
           type="email" 
           placeholder="E-posta *" 
           value={email} 
           onChange={(e) => setEmail(e.target.value)} 
           required 
-          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#27272a', color: '#fff', flex: '1.5', minWidth: '200px' }}
+          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#27272a', color: '#fff', flex: '1.5', minWidth: '180px' }}
         />
+
         <select
           value={departmentId}
           onChange={(e) => setDepartmentId(e.target.value)}
@@ -141,6 +158,7 @@ export default function EmployeeList() {
             </option>
           ))}
         </select>
+
         <button 
           type="submit" 
           disabled={loading}
@@ -152,43 +170,45 @@ export default function EmployeeList() {
 
       {/* Personel Tablosu */}
       <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#27272a', borderRadius: '8px', overflow: 'hidden' }}>
-  <thead>
-  <tr style={{ backgroundColor: '#3f3f46', color: '#f4f4f5' }}>
-    <th style={{ padding: '12px' }}>ID</th>
-    <th style={{ padding: '12px' }}>Ad Soyad</th>
-    <th style={{ padding: '12px' }}>E-Posta</th>
-    <th style={{ padding: '12px' }}>Departman</th>
-    <th style={{ padding: '12px' }}>İşlemler</th>
-  </tr>
-</thead>
-  <tbody>
-    {employees.length === 0 ? (
-      <tr>
-        <td colSpan="5" style={{ padding: '15px', textAlign: 'center', color: '#a1a1aa' }}>
-          Henüz kayıtlı personel bulunmuyor.
-        </td>
-      </tr>
-    ) : (
-      employees.map((item) => (
-        <tr key={item.id} style={{ borderBottom: '1px solid #3f3f46' }}>
-          <td style={{ padding: '12px' }}>{item.id}</td>
-          {/* 🎯 Backend'den gelen fullName'i doğrudan basıyoruz: */}
-          <td style={{ padding: '12px' }}>{item.fullName || '-'}</td>
-          <td style={{ padding: '12px' }}>{item.email || '-'}</td>
-          <td style={{ padding: '12px' }}>{item.departmentName || '-'}</td>
-          <td style={{ padding: '12px' }}>
-            <button
-              onClick={() => handleDelete(item.id)}
-              style={{ padding: '6px 12px', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-            >
-              Sil
-            </button>
-          </td>
-        </tr>
-      ))
-    )}
-  </tbody>
-</table>
+        <thead>
+          <tr style={{ backgroundColor: '#3f3f46', color: '#f4f4f5' }}>
+            <th style={{ padding: '12px' }}>ID</th>
+            <th style={{ padding: '12px' }}>Sicil No</th>
+            <th style={{ padding: '12px' }}>Ad Soyad</th>
+            <th style={{ padding: '12px' }}>E-Posta</th>
+            <th style={{ padding: '12px' }}>Departman</th>
+            <th style={{ padding: '12px' }}>İşlemler</th>
+          </tr>
+        </thead>
+        <tbody>
+          {employees.length === 0 ? (
+            <tr>
+              <td colSpan="6" style={{ padding: '15px', textAlign: 'center', color: '#a1a1aa' }}>
+                Henüz kayıtlı personel bulunmuyor.
+              </td>
+            </tr>
+          ) : (
+            employees.map((item) => (
+              <tr key={item.id || item.Id} style={{ borderBottom: '1px solid #3f3f46' }}>
+                <td style={{ padding: '12px' }}>{item.id || item.Id}</td>
+                {/* 🎯 BİREBİR HİZALANDI: 2. Sütun Sicil No, 3. Sütun Ad Soyad */}
+                <td style={{ padding: '12px' }}>{item.registrationNumber || item.RegistrationNumber || '-'}</td>
+                <td style={{ padding: '12px' }}>{item.fullName || item.FullName || `${item.firstName || ''} ${item.lastName || ''}`}</td>
+                <td style={{ padding: '12px' }}>{item.email || item.Email || '-'}</td>
+                <td style={{ padding: '12px' }}>{item.departmentName || item.DepartmentName || '-'}</td>
+                <td style={{ padding: '12px' }}>
+                  <button
+                    onClick={() => handleDelete(item.id || item.Id)}
+                    style={{ padding: '6px 12px', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                  >
+                    Sil
+                  </button>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
     </div>
   );
 }

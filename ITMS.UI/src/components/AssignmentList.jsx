@@ -42,43 +42,42 @@ function AssignmentList() {
     }
   };
 
-  
+  // ➕ Yeni Zimmet Oluşturma Fonksiyonu
+  const handleCreate = async (e) => {
+    e.preventDefault();
 
-  // ➕ Yeni Zimmet Oluşturma Fonksiyonu (handleCreate)
-const handleCreate = async (e) => {
-  e.preventDefault();
+    if (!assetId || !employeeId) {
+      alert("Lütfen hem varlık hem de personel seçiniz.");
+      return;
+    }
 
-  if (!assetId || !employeeId) {
-    alert("Lütfen hem varlık hem de personel seçiniz.");
-    return;
-  }
+    const payload = {
+      assetId: Number(assetId),
+      employeeId: Number(employeeId),
+      notes: 'Arayüzden atandı'
+    };
 
-  const payload = {
-    assetId: Number(assetId),
-    employeeId: Number(employeeId),
-    notes: 'Arayüzden atandı'
+    try {
+      await createAssignment(payload);
+      alert('Demirbaş başarıyla zimmetlendi.');
+      setAssetId('');
+      setEmployeeId('');
+      fetchData();
+    } catch (err) {
+      console.error("Zimmet atanırken hata oluştu:", err);
+      if (err.response && err.response.data) {
+        console.log("Backend Hata Detayı:", err.response.data);
+      }
+      alert('Zimmet atanırken bir hata oluştu.');
+    }
   };
 
-  try {
-    await createAssignment(payload);
-    alert('Demirbaş başarıyla zimmetlendi.');
-    setAssetId('');
-    setEmployeeId('');
-    fetchData(); // Varsa listeyi yenileme fonksiyonun
-  } catch (err) {
-    console.error("Zimmet atanırken hata oluştu:", err);
-    // Backend'den dönen gerçek hata mesajını konsola basıyoruz
-    if (err.response && err.response.data) {
-      console.log("Backend Hata Detayı:", err.response.data);
-    }
-    alert('Zimmet atanırken bir hata oluştu.');
-  }
-};
   // 🗑️ Zimmet Silme / Kaldırma
   const handleDelete = async (id) => {
     if (window.confirm('Bu zimmet kaydını kaldırmak istediğinize emin misiniz?')) {
       try {
         await deleteAssignment(id);
+        setAssignments((prev) => prev.filter((item) => item.id !== id));
         fetchData();
       } catch (err) {
         alert('İşlem başarısız oldu.');
@@ -86,12 +85,14 @@ const handleCreate = async (e) => {
     }
   };
 
-  // 🟢 Excel İndirme Fonksiyonu
+  // 🟢 Excel İndirme Fonksiyonu (Gelişmiş Alanlar İle)
   const exportToExcel = () => {
     const dataToExport = filteredAssignments.map((item) => ({
       'Zimmet ID': item.id,
-      'Zimmetlenen Varlık': item.assetName || item.asset?.name || '-',
+      'Sicil No': item.registrationNumber || item.employeeRegistrationNumber || '-',
       'Zimmet Edilen Personel': item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '-'),
+      'Zimmetlenen Varlık / Etiket': item.assetTag || item.assetName || item.asset?.name || '-',
+      'Seri No': item.serialNumber || '-',
       'Zimmet Tarihi': item.assignedDate ? new Date(item.assignedDate).toLocaleDateString('tr-TR') : '-'
     }));
 
@@ -101,13 +102,24 @@ const handleCreate = async (e) => {
     XLSX.writeFile(workbook, 'ITMS_Zimmet_Listesi.xlsx');
   };
 
-  // 🔍 Canlı Filtreleme Mantığı
+  // 🔍 Gelişmiş Canlı Filtreleme Mantığı (Sicil No, Personel Adı, Cihaz Adı, Seri No)
   const filteredAssignments = assignments.filter((item) => {
-    const term = searchTerm.toLowerCase();
-    const assetName = (item.assetName || item.asset?.name || '').toLowerCase();
-    const employeeName = (item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '')).toLowerCase();
+    if (!searchTerm || !searchTerm.trim()) return true;
 
-    return assetName.includes(term) || employeeName.includes(term);
+    const term = searchTerm.trim().toLowerCase();
+
+    const regNo = String(item.registrationNumber || item.employeeRegistrationNumber || '').toLowerCase();
+    const empName = String(item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '')).toLowerCase();
+    const assetTag = String(item.assetTag || item.assetName || item.asset?.name || '').toLowerCase();
+    const serialNo = String(item.serialNumber || '').toLowerCase();
+
+    // 🎯 Hangi alanda eşleşirse onu süz
+    return (
+      regNo.includes(term) ||
+      empName.includes(term) ||
+      assetTag.includes(term) ||
+      serialNo.includes(term)
+    );
   });
 
   return (
@@ -120,12 +132,12 @@ const handleCreate = async (e) => {
         <div style={{ display: 'flex', gap: '10px' }}>
           <input
             type="text"
-            placeholder="🔍 Personel veya Cihaz adı ara..."
+            placeholder="🔍 Sicil No, Personel, Cihaz veya Seri No ile ara..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{
               padding: '10px 15px',
-              width: '280px',
+              width: '320px',
               borderRadius: '6px',
               border: '1px solid #3f3f46',
               backgroundColor: '#27272a',
@@ -165,7 +177,7 @@ const handleCreate = async (e) => {
           <option value="">Varlık (Cihaz) Seçiniz...</option>
           {Array.isArray(assets) && assets.map((asset) => (
             <option key={asset.id} value={asset.id}>
-              {asset.name || asset.assetName || 'Cihaz'} - (SN: {asset.serialNumber || 'Yok'})
+              {asset.name || asset.assetName || asset.assetTag || 'Cihaz'} - (SN: {asset.serialNumber || 'Yok'})
             </option>
           ))}
         </select>
@@ -179,6 +191,7 @@ const handleCreate = async (e) => {
           <option value="">Personel Seçiniz...</option>
           {Array.isArray(employees) && employees.map((emp) => (
             <option key={emp.id} value={emp.id}>
+              {emp.registrationNumber ? `[${emp.registrationNumber}] ` : ''} 
               {emp.firstName ? `${emp.firstName} ${emp.lastName}` : (emp.fullName || emp.name || `Personel #${emp.id}`)}
             </option>
           ))}
@@ -199,8 +212,10 @@ const handleCreate = async (e) => {
           <thead>
             <tr style={{ backgroundColor: '#3f3f46', color: '#f4f4f5' }}>
               <th style={{ padding: '12px' }}>ID</th>
-              <th style={{ padding: '12px' }}>Zimmetlenen Varlık</th>
+              <th style={{ padding: '12px' }}>Sicil No</th>
               <th style={{ padding: '12px' }}>Zimmet Edilen Personel</th>
+              <th style={{ padding: '12px' }}>Zimmetlenen Varlık</th>
+              <th style={{ padding: '12px' }}>Seri No</th>
               <th style={{ padding: '12px' }}>Tarih</th>
               <th style={{ padding: '12px' }}>İşlemler</th>
             </tr>
@@ -208,7 +223,7 @@ const handleCreate = async (e) => {
           <tbody>
             {filteredAssignments.length === 0 ? (
               <tr>
-                <td colSpan="5" style={{ padding: '15px', textAlign: 'center', color: '#a1a1aa' }}>
+                <td colSpan="7" style={{ padding: '15px', textAlign: 'center', color: '#a1a1aa' }}>
                   {searchTerm ? 'Aramanızla eşleşen zimmet kaydı bulunamadı.' : 'Henüz aktifi olan zimmet kaydı bulunmuyor.'}
                 </td>
               </tr>
@@ -216,11 +231,21 @@ const handleCreate = async (e) => {
               filteredAssignments.map((item) => (
                 <tr key={item.id} style={{ borderBottom: '1px solid #3f3f46' }}>
                   <td style={{ padding: '12px' }}>{item.id}</td>
+                  <td style={{ padding: '12px', fontWeight: 'bold', color: '#60a5fa' }}>
+                    {item.registrationNumber || item.employeeRegistrationNumber || '-'}
+                  </td>
                   <td style={{ padding: '12px' }}>
-  {item.assetTag || item.assetName || item.asset?.name || '-'}
-</td>
-                  <td style={{ padding: '12px' }}>{item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '-')}</td>
-                  <td style={{ padding: '12px' }}>{item.assignedDate ? new Date(item.assignedDate).toLocaleDateString('tr-TR') : '-'}</td>
+                    {item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '-')}
+                  </td>
+                  <td style={{ padding: '12px' }}>
+                    {item.assetTag || item.assetName || item.asset?.name || '-'}
+                  </td>
+                  <td style={{ padding: '12px', color: '#a1a1aa' }}>
+                    {item.serialNumber || '-'}
+                  </td>
+                  <td style={{ padding: '12px' }}>
+                    {item.assignedDate ? new Date(item.assignedDate).toLocaleDateString('tr-TR') : '-'}
+                  </td>
                   <td style={{ padding: '12px' }}>
                     <button onClick={() => handleDelete(item.id)} style={{ padding: '6px 12px', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
                       Zimmeti Kaldır

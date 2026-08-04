@@ -37,25 +37,27 @@ public class AssetAssignmentService : IAssetAssignmentService
             var asset = assets.FirstOrDefault(ast => ast.Id == a.AssetId);
             var employee = employees.FirstOrDefault(emp => emp.Id == a.EmployeeId);
 
-            // 🎯 Varlık adını kontrol ediyoruz (Name, AssetName veya SerialNumber hangisi varsa)
+            // 🎯 DÜZELTME: Eğer Varlığın Name/AssetTag alanı varsa onu alıyoruz.
+            // (Property adın 'Name' değilse 'asset.AssetName' veya 'asset.AssetTag' yapabilirsin)
             string displayName = asset != null 
-    ? (!string.IsNullOrEmpty(asset.SerialNumber) ? asset.SerialNumber : "Cihaz #" + asset.Id) 
-    : "Bilinmiyor";
+                ? (!string.IsNullOrEmpty(asset.AssetTag) ? asset.AssetTag : "Cihaz #" + asset.Id) 
+                : "Bilinmiyor";
 
             return new AssignmentListDto
             {
                 Id = a.Id,
                 AssetId = a.AssetId,
-                AssetTag = displayName, // 👈 Güncellenen güvenli ad
+                AssetTag = displayName, // 👈 Artık cihazın adını (örn: Laptop, Monitör vb.) taşıyor
+                SerialNumber = asset?.SerialNumber ?? "-", // 👈 Seri numarası ayrı taşınıyor
                 EmployeeName = employee != null ? $"{employee.FirstName} {employee.LastName}" : "Bilinmiyor",
                 AssignedDate = a.AssignedDate,
+                RegistrationNumber = employee?.RegistrationNumber ?? "-",
                 ReturnDate = a.ReturnDate,
                 Notes = a.Notes,
                 IsActive = a.ReturnDate == null
             };
         }).ToList();
 }
-    
 
 public async Task AssignAssetAsync(CreateAssignmentDto dto)
 {
@@ -95,4 +97,30 @@ public async Task AssignAssetAsync(CreateAssignmentDto dto)
             await _unitOfWork.SaveChangesAsync();
         }
     }
+
+
+
+public async Task DeleteAsync(int id)
+{
+    var assignmentRepo = _unitOfWork.GetRepository<AssetAssignment>();
+    var assignments = await assignmentRepo.GetAllAsync();
+    var assignment = assignments.FirstOrDefault(a => a.Id == id);
+
+    if (assignment != null)
+    {
+        // 1. Durumunu silindi yap
+        assignment.IsDeleted = true;
+        
+        // 2. Doğrudan değişiklikleri kaydet (UpdateAsync satırını SİLDİK)
+        await _unitOfWork.SaveChangesAsync();
+    }
 }
+}
+
+
+
+
+
+
+
+
