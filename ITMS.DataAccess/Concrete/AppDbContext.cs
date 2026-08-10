@@ -82,9 +82,9 @@ public class AppDbContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
 
         // Varsayılan Test Verileri (Seed Data)
-        modelBuilder.Entity<AssetBrand>().HasData(
-            new AssetBrand { Id = 1, Name = "Dell", IsDeleted = false, CreatedDate = DateTime.UtcNow }
-        );
+        //modelBuilder.Entity<AssetBrand>().HasData(
+          //  new AssetBrand { Id = 1, Name = "Dell", IsDeleted = false, CreatedDate = DateTime.UtcNow }
+       // );
 
         modelBuilder.Entity<AssetCategory>().HasData(
             new AssetCategory { Id = 1, Name = "Bilgisayar", Description = "Laptop & Desktop", IsDeleted = false, CreatedDate = DateTime.UtcNow }

@@ -25,10 +25,12 @@ public class AssetAssignmentService : IAssetAssignmentService
     var assignmentRepo = _unitOfWork.GetRepository<AssetAssignment>();
     var assetRepo = _unitOfWork.GetRepository<Asset>();
     var employeeRepo = _unitOfWork.GetRepository<Employee>();
+    var departmentRepo = _unitOfWork.GetRepository<Department>(); // 👈 1. Departman Repository Eklendi
 
     var assignments = await assignmentRepo.GetAllAsync();
     var assets = await assetRepo.GetAllAsync();
     var employees = await employeeRepo.GetAllAsync();
+    var departments = await departmentRepo.GetAllAsync(); // 👈 2. Departmanlar Hafızaya Alındı
 
     return assignments
         .Where(a => !a.IsDeleted)
@@ -36,9 +38,12 @@ public class AssetAssignmentService : IAssetAssignmentService
         {
             var asset = assets.FirstOrDefault(ast => ast.Id == a.AssetId);
             var employee = employees.FirstOrDefault(emp => emp.Id == a.EmployeeId);
+            
+            // 👈 3. Personelin Departmanı ID üzerinden çekiliyor
+            var department = employee != null 
+                ? departments.FirstOrDefault(d => d.Id == employee.DepartmentId) 
+                : null;
 
-            // 🎯 DÜZELTME: Eğer Varlığın Name/AssetTag alanı varsa onu alıyoruz.
-            // (Property adın 'Name' değilse 'asset.AssetName' veya 'asset.AssetTag' yapabilirsin)
             string displayName = asset != null 
                 ? (!string.IsNullOrEmpty(asset.AssetTag) ? asset.AssetTag : "Cihaz #" + asset.Id) 
                 : "Bilinmiyor";
@@ -47,10 +52,14 @@ public class AssetAssignmentService : IAssetAssignmentService
             {
                 Id = a.Id,
                 AssetId = a.AssetId,
-                AssetTag = displayName, // 👈 Artık cihazın adını (örn: Laptop, Monitör vb.) taşıyor
-                SerialNumber = asset?.SerialNumber ?? "-", // 👈 Seri numarası ayrı taşınıyor
+                AssetTag = displayName,
+                SerialNumber = asset?.SerialNumber ?? "-",
                 EmployeeName = employee != null ? $"{employee.FirstName} {employee.LastName}" : "Bilinmiyor",
                 AssignedDate = a.AssignedDate,
+                
+                // 🎯 4. DÜZELTİLEN SATIR (Artık hafızadaki department nesnesinden çekiyor):
+                DepartmentName = department != null ? department.Name : "-",
+                
                 RegistrationNumber = employee?.RegistrationNumber ?? "-",
                 ReturnDate = a.ReturnDate,
                 Notes = a.Notes,

@@ -86,11 +86,13 @@ function AssignmentList() {
   };
 
   // 🟢 Excel İndirme Fonksiyonu (Gelişmiş Alanlar İle)
+ // 🟢 Excel İndirme Fonksiyonu (Gelişmiş Alanlar İle)
   const exportToExcel = () => {
     const dataToExport = filteredAssignments.map((item) => ({
       'Zimmet ID': item.id,
       'Sicil No': item.registrationNumber || item.employeeRegistrationNumber || '-',
       'Zimmet Edilen Personel': item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '-'),
+      'Departman': item.departmentName || item.department?.name || '-', // 👈 YENİ EKLENEN SATIR
       'Zimmetlenen Varlık / Etiket': item.assetTag || item.assetName || item.asset?.name || '-',
       'Seri No': item.serialNumber || '-',
       'Zimmet Tarihi': item.assignedDate ? new Date(item.assignedDate).toLocaleDateString('tr-TR') : '-'
@@ -103,6 +105,7 @@ function AssignmentList() {
   };
 
   // 🔍 Gelişmiş Canlı Filtreleme Mantığı (Sicil No, Personel Adı, Cihaz Adı, Seri No)
+ // 🔍 Gelişmiş Canlı Filtreleme Mantığı (Sicil No, Personel Adı, Departman, Cihaz Adı, Seri No)
   const filteredAssignments = assignments.filter((item) => {
     if (!searchTerm || !searchTerm.trim()) return true;
 
@@ -110,9 +113,18 @@ function AssignmentList() {
 
     const regNo = String(item.registrationNumber || item.employeeRegistrationNumber || '').toLowerCase();
     const empName = String(item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '')).toLowerCase();
+    const deptName = String(item.departmentName || item.department?.name || '').toLowerCase(); // 👈 BURAYI EKLEDİK
     const assetTag = String(item.assetTag || item.assetName || item.asset?.name || '').toLowerCase();
     const serialNo = String(item.serialNumber || '').toLowerCase();
 
+    return (
+      regNo.includes(term) ||
+      empName.includes(term) ||
+      deptName.includes(term) || // 👈 BURAYI EKLEDİK
+      assetTag.includes(term) ||
+      serialNo.includes(term)
+    );
+  
     // 🎯 Hangi alanda eşleşirse onu süz
     return (
       regNo.includes(term) ||
@@ -215,6 +227,7 @@ function AssignmentList() {
               <th style={{ padding: '12px' }}>Sicil No</th>
               <th style={{ padding: '12px' }}>Zimmet Edilen Personel</th>
               <th style={{ padding: '12px' }}>Zimmetlenen Varlık</th>
+              <th style={{ padding: '12px' }}>Departman</th>
               <th style={{ padding: '12px' }}>Seri No</th>
               <th style={{ padding: '12px' }}>Tarih</th>
               <th style={{ padding: '12px' }}>İşlemler</th>
@@ -223,29 +236,53 @@ function AssignmentList() {
           <tbody>
             {filteredAssignments.length === 0 ? (
               <tr>
-                <td colSpan="7" style={{ padding: '15px', textAlign: 'center', color: '#a1a1aa' }}>
+                <td colSpan="8" style={{ padding: '15px', textAlign: 'center', color: '#a1a1aa' }}>
                   {searchTerm ? 'Aramanızla eşleşen zimmet kaydı bulunamadı.' : 'Henüz aktifi olan zimmet kaydı bulunmuyor.'}
                 </td>
               </tr>
             ) : (
               filteredAssignments.map((item) => (
                 <tr key={item.id} style={{ borderBottom: '1px solid #3f3f46' }}>
+                  {/* 1. ID */}
                   <td style={{ padding: '12px' }}>{item.id}</td>
+
+                  {/* 2. Sicil No */}
                   <td style={{ padding: '12px', fontWeight: 'bold', color: '#60a5fa' }}>
                     {item.registrationNumber || item.employeeRegistrationNumber || '-'}
                   </td>
+
+                  {/* 3. Zimmet Edilen Personel */}
                   <td style={{ padding: '12px' }}>
                     {item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '-')}
                   </td>
+
+                  {/* 4. Zimmetlenen Varlık / Cihaz */}
                   <td style={{ padding: '12px' }}>
                     {item.assetTag || item.assetName || item.asset?.name || '-'}
                   </td>
+
+                 {/* 5. Departman */}
+                  <td style={{ padding: '12px' }}>
+                    <span className="badge bg-secondary">
+                      {item.departmentName || 
+                       item.department?.name || 
+                       item.employee?.departmentName || 
+                       item.employee?.department?.name || 
+                       '-'}
+                    </span>
+                  </td>
+
+                  {/* 6. Seri No */}
                   <td style={{ padding: '12px', color: '#a1a1aa' }}>
                     {item.serialNumber || '-'}
                   </td>
+
+                  {/* 7. Tarih */}
                   <td style={{ padding: '12px' }}>
                     {item.assignedDate ? new Date(item.assignedDate).toLocaleDateString('tr-TR') : '-'}
                   </td>
+
+                  {/* 8. İşlemler */}
                   <td style={{ padding: '12px' }}>
                     <button onClick={() => handleDelete(item.id)} style={{ padding: '6px 12px', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
                       Zimmeti Kaldır

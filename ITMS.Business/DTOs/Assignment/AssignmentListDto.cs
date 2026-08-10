@@ -12,6 +12,7 @@ public class AssignmentListDto
     public int AssetId { get; set; }
     public string AssetTag { get; set; } = null!;
     public string SerialNumber { get; set; } = string.Empty;
+    public string DepartmentName { get; set; } = null!;
     public string EmployeeName { get; set; } = null!;
     public string RegistrationNumber { get; set; } = string.Empty;
     public DateTime AssignedDate { get; set; }
