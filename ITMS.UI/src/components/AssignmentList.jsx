@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { getAssignments, createAssignment, deleteAssignment } from '../api/assignmentService';
 import { getAssets } from '../api/assetService';
 import { getEmployees } from '../api/employeeService';
+import axiosInstance from '../api/axiosInstance'; // Servis çağrısı direkt axios ile güvenceye alındı
 
 function AssignmentList() {
   const [assignments, setAssignments] = useState([]);
@@ -14,11 +15,17 @@ function AssignmentList() {
   // 🔍 Arama State'i
   const [searchTerm, setSearchTerm] = useState('');
 
-  // 📝 Form State'leri (Seçilen Cihaz ve Personel)
+  // 📝 Form State'leri (Yeni Zimmet)
   const [assetId, setAssetId] = useState('');
   const [employeeId, setEmployeeId] = useState('');
 
-  // 🚀 Verileri Tek Bir Yerden Yükleme
+  // 🎯 GÜNCELLEME STATE'LERİ
+  const [editingAssignment, setEditingAssignment] = useState(null);
+  const [editAssetId, setEditAssetId] = useState('');
+  const [editEmployeeId, setEditEmployeeId] = useState('');
+  const [updateLoading, setUpdateLoading] = useState(false);
+
+  // 🚀 Verileri Yükleme
   useEffect(() => {
     fetchData();
   }, []);
@@ -27,9 +34,9 @@ function AssignmentList() {
     try {
       setLoading(true);
       const [assignData, assetData, empData] = await Promise.all([
-        getAssignments(),
-        getAssets(),
-        getEmployees()
+        getAssignments().catch(() => []),
+        getAssets().catch(() => []),
+        getEmployees().catch(() => [])
       ]);
       setAssignments(assignData || []);
       setAssets(assetData || []);
@@ -42,7 +49,7 @@ function AssignmentList() {
     }
   };
 
-  // ➕ Yeni Zimmet Oluşturma Fonksiyonu
+  // ➕ Yeni Zimmet Oluşturma
   const handleCreate = async (e) => {
     e.preventDefault();
 
@@ -65,9 +72,6 @@ function AssignmentList() {
       fetchData();
     } catch (err) {
       console.error("Zimmet atanırken hata oluştu:", err);
-      if (err.response && err.response.data) {
-        console.log("Backend Hata Detayı:", err.response.data);
-      }
       alert('Zimmet atanırken bir hata oluştu.');
     }
   };
@@ -77,7 +81,6 @@ function AssignmentList() {
     if (window.confirm('Bu zimmet kaydını kaldırmak istediğinize emin misiniz?')) {
       try {
         await deleteAssignment(id);
-        setAssignments((prev) => prev.filter((item) => item.id !== id));
         fetchData();
       } catch (err) {
         alert('İşlem başarısız oldu.');
@@ -85,17 +88,58 @@ function AssignmentList() {
     }
   };
 
-  // 🟢 Excel İndirme Fonksiyonu (Gelişmiş Alanlar İle)
- // 🟢 Excel İndirme Fonksiyonu (Gelişmiş Alanlar İle)
+  // 🎯 Düzenle Butonuna Basıldığında Modal Aç
+  const handleEditClick = (item) => {
+    setEditingAssignment(item);
+    setEditAssetId(item?.assetId || item?.asset?.id || item?.AssetId || '');
+    setEditEmployeeId(item?.employeeId || item?.employee?.id || item?.EmployeeId || '');
+  };
+
+  // 🎯 Zimmet Güncelleme Fonksiyonu
+  const handleUpdateSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!editAssetId || !editEmployeeId) {
+      alert('Lütfen hem varlık hem de personel seçiniz.');
+      return;
+    }
+
+    setUpdateLoading(true);
+    const assignId = editingAssignment?.id || editingAssignment?.Id;
+
+    const payload = {
+      id: assignId,
+      Id: assignId,
+      assetId: Number(editAssetId),
+      AssetId: Number(editAssetId),
+      employeeId: Number(editEmployeeId),
+      EmployeeId: Number(editEmployeeId),
+      notes: editingAssignment?.notes || 'Arayüzden güncellendi'
+    };
+
+    try {
+      await axiosInstance.put(`/Assignments/${assignId}`, payload);
+      alert('Zimmet kaydı başarıyla güncellendi.');
+      setEditingAssignment(null);
+      fetchData();
+    } catch (err) {
+      console.error("Zimmet güncellenirken hata oluştu:", err);
+      alert('Zimmet güncellenirken bir hata oluştu!');
+    } finally {
+      setUpdateLoading(false);
+    }
+  };
+
+  // 🟢 Excel İndirme
   const exportToExcel = () => {
     const dataToExport = filteredAssignments.map((item) => ({
-      'Zimmet ID': item.id,
-      'Sicil No': item.registrationNumber || item.employeeRegistrationNumber || '-',
-      'Zimmet Edilen Personel': item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '-'),
-      'Departman': item.departmentName || item.department?.name || '-', // 👈 YENİ EKLENEN SATIR
-      'Zimmetlenen Varlık / Etiket': item.assetTag || item.assetName || item.asset?.name || '-',
-      'Seri No': item.serialNumber || '-',
-      'Zimmet Tarihi': item.assignedDate ? new Date(item.assignedDate).toLocaleDateString('tr-TR') : '-'
+      'Zimmet ID': item?.id || '-',
+      'Sicil No': item?.registrationNumber || item?.employeeRegistrationNumber || item?.employee?.registrationNumber || '-',
+      'Zimmet Edilen Personel': item?.employeeName || (item?.employee ? `${item.employee.firstName || ''} ${item.employee.lastName || ''}`.trim() : '-'),
+      'Departman': item?.departmentName || item?.department?.name || item?.employee?.departmentName || item?.employee?.department?.name || '-',
+      'Zimmetlenen Varlık / Etiket': item?.assetTag || item?.assetName || item?.asset?.name || '-',
+      'Seri No': item?.serialNumber || item?.asset?.serialNumber || '-',
+      'Zimmet Tarihi': item?.assignedDate ? new Date(item.assignedDate).toLocaleDateString('tr-TR') : '-'
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(dataToExport);
@@ -104,40 +148,31 @@ function AssignmentList() {
     XLSX.writeFile(workbook, 'ITMS_Zimmet_Listesi.xlsx');
   };
 
-  // 🔍 Gelişmiş Canlı Filtreleme Mantığı (Sicil No, Personel Adı, Cihaz Adı, Seri No)
- // 🔍 Gelişmiş Canlı Filtreleme Mantığı (Sicil No, Personel Adı, Departman, Cihaz Adı, Seri No)
-  const filteredAssignments = assignments.filter((item) => {
+  // 🔍 Canlı Filtreleme
+  const filteredAssignments = (assignments || []).filter((item) => {
     if (!searchTerm || !searchTerm.trim()) return true;
 
     const term = searchTerm.trim().toLowerCase();
 
-    const regNo = String(item.registrationNumber || item.employeeRegistrationNumber || '').toLowerCase();
-    const empName = String(item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '')).toLowerCase();
-    const deptName = String(item.departmentName || item.department?.name || '').toLowerCase(); // 👈 BURAYI EKLEDİK
-    const assetTag = String(item.assetTag || item.assetName || item.asset?.name || '').toLowerCase();
-    const serialNo = String(item.serialNumber || '').toLowerCase();
+    const regNo = String(item?.registrationNumber || item?.employeeRegistrationNumber || item?.employee?.registrationNumber || '').toLowerCase();
+    const empName = String(item?.employeeName || (item?.employee ? `${item.employee.firstName || ''} ${item.employee.lastName || ''}` : '')).toLowerCase();
+    const deptName = String(item?.departmentName || item?.department?.name || item?.employee?.departmentName || item?.employee?.department?.name || '').toLowerCase();
+    const assetTag = String(item?.assetTag || item?.assetName || item?.asset?.name || '').toLowerCase();
+    const serialNo = String(item?.serialNumber || item?.asset?.serialNumber || '').toLowerCase();
 
     return (
       regNo.includes(term) ||
       empName.includes(term) ||
-      deptName.includes(term) || // 👈 BURAYI EKLEDİK
-      assetTag.includes(term) ||
-      serialNo.includes(term)
-    );
-  
-    // 🎯 Hangi alanda eşleşirse onu süz
-    return (
-      regNo.includes(term) ||
-      empName.includes(term) ||
+      deptName.includes(term) ||
       assetTag.includes(term) ||
       serialNo.includes(term)
     );
   });
 
   return (
-    <div style={{ padding: '30px', color: '#fff', backgroundColor: '#18181b', minHeight: '80vh', fontFamily: 'Arial' }}>
+    <div style={{ padding: '30px', color: '#fff', backgroundColor: '#18181b', minHeight: '80vh', fontFamily: 'Arial', position: 'relative' }}>
       
-      {/* Üst Kısım: Başlık, Arama Kutusu ve Excel Butonu */}
+      {/* Üst Kısım */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <h2>📋 Zimmet Atama Yönetimi</h2>
 
@@ -178,7 +213,7 @@ function AssignmentList() {
         </div>
       </div>
 
-      {/* Yeni Zimmet Atama Formu */}
+      {/* Zimmet Atama Formu */}
       <form onSubmit={handleCreate} style={{ display: 'flex', gap: '10px', marginBottom: '30px', backgroundColor: '#27272a', padding: '15px', borderRadius: '8px' }}>
         <select
           value={assetId}
@@ -188,8 +223,8 @@ function AssignmentList() {
         >
           <option value="">Varlık (Cihaz) Seçiniz...</option>
           {Array.isArray(assets) && assets.map((asset) => (
-            <option key={asset.id} value={asset.id}>
-              {asset.name || asset.assetName || asset.assetTag || 'Cihaz'} - (SN: {asset.serialNumber || 'Yok'})
+            <option key={asset?.id || asset?.Id} value={asset?.id || asset?.Id}>
+              {asset?.name || asset?.assetName || asset?.assetTag || 'Cihaz'} - (SN: {asset?.serialNumber || 'Yok'})
             </option>
           ))}
         </select>
@@ -202,9 +237,9 @@ function AssignmentList() {
         >
           <option value="">Personel Seçiniz...</option>
           {Array.isArray(employees) && employees.map((emp) => (
-            <option key={emp.id} value={emp.id}>
-              {emp.registrationNumber ? `[${emp.registrationNumber}] ` : ''} 
-              {emp.firstName ? `${emp.firstName} ${emp.lastName}` : (emp.fullName || emp.name || `Personel #${emp.id}`)}
+            <option key={emp?.id || emp?.Id} value={emp?.id || emp?.Id}>
+              {(emp?.registrationNumber || emp?.RegistrationNumber) ? `[${emp.registrationNumber || emp.RegistrationNumber}] ` : ''} 
+              {emp?.firstName ? `${emp.firstName} ${emp.lastName}` : (emp?.fullName || emp?.FullName || emp?.name || `Personel #${emp?.id}`)}
             </option>
           ))}
         </select>
@@ -214,7 +249,7 @@ function AssignmentList() {
         </button>
       </form>
 
-      {/* Zimmet Tablosu */}
+      {/* Tablo */}
       {loading ? (
         <p>Yükleniyor...</p>
       ) : error ? (
@@ -242,50 +277,52 @@ function AssignmentList() {
               </tr>
             ) : (
               filteredAssignments.map((item) => (
-                <tr key={item.id} style={{ borderBottom: '1px solid #3f3f46' }}>
-                  {/* 1. ID */}
-                  <td style={{ padding: '12px' }}>{item.id}</td>
+                <tr key={item?.id || item?.Id} style={{ borderBottom: '1px solid #3f3f46' }}>
+                  <td style={{ padding: '12px' }}>{item?.id || item?.Id}</td>
 
-                  {/* 2. Sicil No */}
                   <td style={{ padding: '12px', fontWeight: 'bold', color: '#60a5fa' }}>
-                    {item.registrationNumber || item.employeeRegistrationNumber || '-'}
+                    {item?.registrationNumber || item?.employeeRegistrationNumber || item?.employee?.registrationNumber || '-'}
                   </td>
 
-                  {/* 3. Zimmet Edilen Personel */}
                   <td style={{ padding: '12px' }}>
-                    {item.employeeName || (item.employee ? `${item.employee.firstName} ${item.employee.lastName}` : '-')}
+                    {item?.employeeName || (item?.employee ? `${item.employee.firstName || ''} ${item.employee.lastName || ''}`.trim() : '-')}
                   </td>
 
-                  {/* 4. Zimmetlenen Varlık / Cihaz */}
                   <td style={{ padding: '12px' }}>
-                    {item.assetTag || item.assetName || item.asset?.name || '-'}
+                    {item?.assetTag || item?.assetName || item?.asset?.name || '-'}
                   </td>
 
-                 {/* 5. Departman */}
                   <td style={{ padding: '12px' }}>
-                    <span className="badge bg-secondary">
-                      {item.departmentName || 
-                       item.department?.name || 
-                       item.employee?.departmentName || 
-                       item.employee?.department?.name || 
+                    <span style={{ backgroundColor: '#3f3f46', padding: '4px 8px', borderRadius: '4px', fontSize: '13px' }}>
+                      {item?.departmentName || 
+                       item?.department?.name || 
+                       item?.employee?.departmentName || 
+                       item?.employee?.department?.name || 
                        '-'}
                     </span>
                   </td>
 
-                  {/* 6. Seri No */}
                   <td style={{ padding: '12px', color: '#a1a1aa' }}>
-                    {item.serialNumber || '-'}
+                    {item?.serialNumber || item?.asset?.serialNumber || '-'}
                   </td>
 
-                  {/* 7. Tarih */}
                   <td style={{ padding: '12px' }}>
-                    {item.assignedDate ? new Date(item.assignedDate).toLocaleDateString('tr-TR') : '-'}
+                    {item?.assignedDate ? new Date(item.assignedDate).toLocaleDateString('tr-TR') : '-'}
                   </td>
 
-                  {/* 8. İşlemler */}
-                  <td style={{ padding: '12px' }}>
-                    <button onClick={() => handleDelete(item.id)} style={{ padding: '6px 12px', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-                      Zimmeti Kaldır
+                  <td style={{ padding: '12px', display: 'flex', gap: '8px' }}>
+                    <button
+                      onClick={() => handleEditClick(item)}
+                      style={{ padding: '6px 12px', backgroundColor: '#eab308', color: '#000', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}
+                    >
+                      Güncelle
+                    </button>
+
+                    <button 
+                      onClick={() => handleDelete(item?.id || item?.Id)} 
+                      style={{ padding: '6px 12px', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                    >
+                      Kaldır
                     </button>
                   </td>
                 </tr>
@@ -293,6 +330,84 @@ function AssignmentList() {
             )}
           </tbody>
         </table>
+      )}
+
+      {/* GÜNCELLEME MODALI */}
+      {editingAssignment && (
+        <div style={{
+          position: 'fixed',
+          top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.75)',
+          display: 'flex', justifyContent: 'center', alignItems: 'center',
+          zIndex: 1000
+        }}>
+          <div style={{
+            backgroundColor: '#27272a',
+            padding: '25px',
+            borderRadius: '8px',
+            width: '450px',
+            border: '1px solid #3f3f46',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.5)'
+          }}>
+            <h3 style={{ marginTop: 0, marginBottom: '20px', color: '#f4f4f5' }}>
+              ✏️ Zimmet Kaydını Güncelle (#{editingAssignment?.id || editingAssignment?.Id})
+            </h3>
+
+            <form onSubmit={handleUpdateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+              <div>
+                <label style={{ display: 'block', marginBottom: '5px', fontSize: '14px', color: '#a1a1aa' }}>Varlık (Cihaz)</label>
+                <select
+                  value={editAssetId}
+                  onChange={(e) => setEditAssetId(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff', boxSizing: 'border-box' }}
+                >
+                  <option value="">Varlık Seçiniz...</option>
+                  {assets.map((asset) => (
+                    <option key={asset?.id || asset?.Id} value={asset?.id || asset?.Id}>
+                      {asset?.name || asset?.assetName || asset?.assetTag || 'Cihaz'} - (SN: {asset?.serialNumber || 'Yok'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '5px', fontSize: '14px', color: '#a1a1aa' }}>Personel</label>
+                <select
+                  value={editEmployeeId}
+                  onChange={(e) => setEditEmployeeId(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff', boxSizing: 'border-box' }}
+                >
+                  <option value="">Personel Seçiniz...</option>
+                  {employees.map((emp) => (
+                    <option key={emp?.id || emp?.Id} value={emp?.id || emp?.Id}>
+                      {(emp?.registrationNumber || emp?.RegistrationNumber) ? `[${emp.registrationNumber || emp.RegistrationNumber}] ` : ''} 
+                      {emp?.firstName ? `${emp.firstName} ${emp.lastName}` : (emp?.fullName || emp?.FullName || emp?.name || `Personel #${emp?.id}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
+                <button
+                  type="button"
+                  onClick={() => setEditingAssignment(null)}
+                  style={{ padding: '8px 16px', backgroundColor: '#52525b', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                >
+                  İptal
+                </button>
+                <button
+                  type="submit"
+                  disabled={updateLoading}
+                  style={{ padding: '8px 16px', backgroundColor: '#eab308', color: '#000', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}
+                >
+                  {updateLoading ? 'Kaydediliyor...' : 'Kaydet'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

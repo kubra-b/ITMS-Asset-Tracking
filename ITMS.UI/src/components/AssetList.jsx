@@ -1,15 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { getAssets, createAsset, deleteAsset } from '../api/assetService';
+import { getAssets, createAsset, deleteAsset, updateAsset } from '../api/assetService';
 
 function AssetList() {
   const [assets, setAssets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Form State'leri
+  // Yeni Ekleme Form State'leri
   const [assetTag, setAssetTag] = useState('');
   const [serialNumber, setSerialNumber] = useState('');
   const [modelName, setModelName] = useState('');
+
+  // 🎯 GÜNCELLEME STATE'LERİ
+  const [editingAsset, setEditingAsset] = useState(null); // Düzenlenen öge
+  const [editAssetTag, setEditAssetTag] = useState('');
+  const [editSerialNumber, setEditSerialNumber] = useState('');
+  const [editModelName, setEditModelName] = useState('');
 
   useEffect(() => {
     fetchAssets();
@@ -19,7 +25,6 @@ function AssetList() {
     try {
       setLoading(true);
       const data = await getAssets();
-      console.log("=== BACKEND'DEN GELEN VARLIK LİSTESİ ===", data);
       setAssets(data || []);
     } catch (err) {
       setError('Varlıklar yüklenirken hata oluştu.');
@@ -33,14 +38,12 @@ function AssetList() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Model boşsa gönderme
     if (!modelName.trim()) {
       alert("Lütfen bir model adı giriniz!");
       return;
     }
 
     try {
-      // 🎯 Sadece yazılan metni gönderiyoruz! Sabit modelId: 1 KALDIRILDI.
       const payload = {
         assetTag: assetTag.trim(),
         serialNumber: serialNumber.trim(),
@@ -49,12 +52,9 @@ function AssetList() {
         brandId: 1
       };
 
-      console.log("Gönderilen Yeni Payload:", payload);
-
       await createAsset(payload);
       alert('Demirbaş başarıyla kaydedildi.');
 
-      // Formu temizle ve verileri yenile
       setAssetTag('');
       setSerialNumber('');
       setModelName('');
@@ -79,8 +79,41 @@ function AssetList() {
     }
   };
 
+  // ✏️ Düzenle Butonuna Basıldığında Modal Aç
+  const handleEditClick = (item) => {
+    setEditingAsset(item);
+    setEditAssetTag(item.assetTag || item.name || '');
+    setEditSerialNumber(item.serialNumber || '');
+    setEditModelName(item.modelName || item.model || '');
+  };
+
+  // 💾 Güncellemeyi Kaydet
+  const handleUpdateSubmit = async (e) => {
+    e.preventDefault();
+
+    try {
+      const payload = {
+        id: editingAsset.id,
+        assetTag: editAssetTag.trim(),
+        serialNumber: editSerialNumber.trim(),
+        modelName: editModelName.trim(),
+        categoryId: editingAsset.categoryId || 1,
+        brandId: editingAsset.brandId || 1
+      };
+
+      await updateAsset(editingAsset.id, payload);
+      alert('Demirbaş başarıyla güncellendi.');
+      
+      setEditingAsset(null); // Modal'ı kapat
+      fetchAssets(); // Listeyi yenile
+    } catch (err) {
+      console.error("Güncelleme hatası:", err);
+      alert('Demirbaş güncellenirken bir hata oluştu.');
+    }
+  };
+
   return (
-    <div style={{ padding: '30px', color: '#fff', backgroundColor: '#18181b', minHeight: '80vh', fontFamily: 'Arial' }}>
+    <div style={{ padding: '30px', color: '#fff', backgroundColor: '#18181b', minHeight: '80vh', fontFamily: 'Arial', position: 'relative' }}>
       <h2>💻 Varlık (Demirbaş) Yönetimi</h2>
 
       {/* Ekleme Formu */}
@@ -101,7 +134,6 @@ function AssetList() {
           required
           style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
         />
-        {/* 🎯 REQUIRED EKLENDİ - Doldurmadan formu gönderemezsin */}
         <input
           type="text"
           placeholder="Model Giriniz (Örn: ThinkPad X1)"
@@ -145,9 +177,18 @@ function AssetList() {
                   <td style={{ padding: '12px' }}>{item.assetTag || item.name || '-'}</td>
                   <td style={{ padding: '12px' }}>{item.serialNumber || '-'}</td>
                   <td style={{ padding: '12px' }}>
-  {item.modelName || item.modelName === '' ? (item.modelName || '-') : (item.model || '-')}
-</td>
-                  <td style={{ padding: '12px' }}>
+                    {item.modelName || item.modelName === '' ? (item.modelName || '-') : (item.model || '-')}
+                  </td>
+                  <td style={{ padding: '12px', display: 'flex', gap: '8px' }}>
+                    {/* 🎯 GÜNCELLE BUTONU */}
+                    <button
+                      onClick={() => handleEditClick(item)}
+                      style={{ padding: '6px 12px', backgroundColor: '#eab308', color: '#000', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}
+                    >
+                      Güncelle
+                    </button>
+
+                    {/* SİL BUTONU */}
                     <button
                       onClick={() => handleDelete(item.id)}
                       style={{ padding: '6px 12px', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
@@ -160,6 +201,86 @@ function AssetList() {
             )}
           </tbody>
         </table>
+      )}
+
+      {/* 🎯 DÜZENLEME MODALI (POP-UP) */}
+      {editingAsset && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.75)',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          zIndex: 1000
+        }}>
+          <div style={{
+            backgroundColor: '#27272a',
+            padding: '25px',
+            borderRadius: '8px',
+            width: '400px',
+            border: '1px solid #3f3f46',
+            boxShadow: '0 10px 25px rgba(0,0,0,0.5)'
+          }}>
+            <h3 style={{ marginTop: 0, marginBottom: '20px', color: '#f4f4f5' }}>
+              ✏️ Varlık Güncelle (#{editingAsset.id})
+            </h3>
+            
+            <form onSubmit={handleUpdateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+              <div>
+                <label style={{ display: 'block', marginBottom: '5px', fontSize: '14px', color: '#a1a1aa' }}>Varlık Etiketi / Adı</label>
+                <input
+                  type="text"
+                  value={editAssetTag}
+                  onChange={(e) => setEditAssetTag(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '5px', fontSize: '14px', color: '#a1a1aa' }}>Seri No</label>
+                <input
+                  type="text"
+                  value={editSerialNumber}
+                  onChange={(e) => setEditSerialNumber(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '5px', fontSize: '14px', color: '#a1a1aa' }}>Model</label>
+                <input
+                  type="text"
+                  value={editModelName}
+                  onChange={(e) => setEditModelName(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
+                <button
+                  type="button"
+                  onClick={() => setEditingAsset(null)}
+                  style={{ padding: '8px 16px', backgroundColor: '#52525b', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                >
+                  İptal
+                </button>
+                <button
+                  type="submit"
+                  style={{ padding: '8px 16px', backgroundColor: '#eab308', color: '#000', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}
+                >
+                  Kaydet
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );
