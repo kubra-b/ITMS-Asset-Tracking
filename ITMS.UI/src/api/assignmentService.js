@@ -15,6 +15,6 @@ export const deleteAssignment = async (id) => {
   return response.data;
 };
 export const updateAssignment = async (id, data) => {
-  const response = await axiosInstance.put(`/Assignments/${id}`, data);
+  const response = await axiosInstance.put(`/AssetAssignments/${id}`, data);
   return response.data;
 };

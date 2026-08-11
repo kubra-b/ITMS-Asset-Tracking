@@ -10,17 +10,27 @@ import AssignmentList from './components/AssignmentList.jsx';
 function App() {
   const [token, setToken] = useState(localStorage.getItem('token'));
   const [activeTab, setActiveTab] = useState('assets');
+  
+  // 🔑 Rol Yönetimi: Varsayılan 'Admin'. 'User' veya 'Admin' olabilir.
+  const [userRole, setUserRole] = useState(localStorage.getItem('userRole') || 'Admin');
 
   useEffect(() => {
     const handleStorageChange = () => {
       setToken(localStorage.getItem('token'));
+      setUserRole(localStorage.getItem('userRole') || 'Admin');
     };
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
+  const handleRoleChange = (role) => {
+    setUserRole(role);
+    localStorage.setItem('userRole', role);
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('userRole');
     setToken(null);
   };
 
@@ -73,19 +83,57 @@ function App() {
                     </button>
                   </div>
 
-                  <button 
-                    onClick={handleLogout} 
-                    style={{ padding: '8px 16px', backgroundColor: '#e63946', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', minWidth: '100px', whiteSpace: 'nowrap' }}
-                  >
-                    Çıkış Yap
-                  </button>
+                  {/* Sağ Taraf: Rol Switcher ve Çıkış Yap Butonu */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                    
+                    {/* 🎭 Rol Değiştirme Buton Grubu */}
+                    <div style={{ display: 'flex', backgroundColor: '#27272a', borderRadius: '6px', padding: '3px', border: '1px solid #3f3f46' }}>
+                      <button
+                        onClick={() => handleRoleChange('Admin')}
+                        style={{
+                          padding: '6px 12px',
+                          border: 'none',
+                          borderRadius: '4px',
+                          backgroundColor: userRole === 'Admin' ? '#e11d48' : 'transparent',
+                          color: '#fff',
+                          cursor: 'pointer',
+                          fontWeight: userRole === 'Admin' ? 'bold' : 'normal',
+                          fontSize: '12px'
+                        }}
+                      >
+                        👑 Admin Mode
+                      </button>
+                      <button
+                        onClick={() => handleRoleChange('User')}
+                        style={{
+                          padding: '6px 12px',
+                          border: 'none',
+                          borderRadius: '4px',
+                          backgroundColor: userRole === 'User' ? '#10b981' : 'transparent',
+                          color: '#fff',
+                          cursor: 'pointer',
+                          fontWeight: userRole === 'User' ? 'bold' : 'normal',
+                          fontSize: '12px'
+                        }}
+                      >
+                        👁️ User (Izleyici)
+                      </button>
+                    </div>
+
+                    <button 
+                      onClick={handleLogout} 
+                      style={{ padding: '8px 16px', backgroundColor: '#e63946', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', minWidth: '100px', whiteSpace: 'nowrap' }}
+                    >
+                      Çıkış Yap
+                    </button>
+                  </div>
                 </div>
 
-                {/* İçerik */}
-                {activeTab === 'assets' && <AssetList />}
-                {activeTab === 'departments' && <DepartmentList />}
-                {activeTab === 'employees' && <EmployeeList />}
-                {activeTab === 'assignments' && <AssignmentList />}
+                {/* İçerik - userRole Prop Olarak Bileşenlere Gönderiliyor */}
+                {activeTab === 'assets' && <AssetList userRole={userRole} />}
+                {activeTab === 'departments' && <DepartmentList userRole={userRole} />}
+                {activeTab === 'employees' && <EmployeeList userRole={userRole} />}
+                {activeTab === 'assignments' && <AssignmentList userRole={userRole} />}
               </div>
             ) : (
               <Navigate to="/login" />

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getAssets, createAsset, deleteAsset, updateAsset } from '../api/assetService';
 
-function AssetList() {
+function AssetList({ userRole = 'Admin' }) {
   const [assets, setAssets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -116,36 +116,38 @@ function AssetList() {
     <div style={{ padding: '30px', color: '#fff', backgroundColor: '#18181b', minHeight: '80vh', fontFamily: 'Arial', position: 'relative' }}>
       <h2>💻 Varlık (Demirbaş) Yönetimi</h2>
 
-      {/* Ekleme Formu */}
-      <form onSubmit={handleSubmit} style={{ display: 'flex', gap: '10px', marginBottom: '30px', backgroundColor: '#27272a', padding: '15px', borderRadius: '8px' }}>
-        <input
-          type="text"
-          placeholder="Varlık Adı / Etiketi (Örn: Laptop v1)"
-          value={assetTag}
-          onChange={(e) => setAssetTag(e.target.value)}
-          required
-          style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
-        />
-        <input
-          type="text"
-          placeholder="Seri No"
-          value={serialNumber}
-          onChange={(e) => setSerialNumber(e.target.value)}
-          required
-          style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
-        />
-        <input
-          type="text"
-          placeholder="Model Giriniz (Örn: ThinkPad X1)"
-          value={modelName}
-          onChange={(e) => setModelName(e.target.value)}
-          required
-          style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
-        />
-        <button type="submit" style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
-          + Varlık Ekle
-        </button>
-      </form>
+      {/* 🛑 Ekleme Formu (Sadece Admin Görebilir) */}
+      {userRole === 'Admin' && (
+        <form onSubmit={handleSubmit} style={{ display: 'flex', gap: '10px', marginBottom: '30px', backgroundColor: '#27272a', padding: '15px', borderRadius: '8px' }}>
+          <input
+            type="text"
+            placeholder="Varlık Adı / Etiketi (Örn: Laptop v1)"
+            value={assetTag}
+            onChange={(e) => setAssetTag(e.target.value)}
+            required
+            style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
+          />
+          <input
+            type="text"
+            placeholder="Seri No"
+            value={serialNumber}
+            onChange={(e) => setSerialNumber(e.target.value)}
+            required
+            style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
+          />
+          <input
+            type="text"
+            placeholder="Model Giriniz (Örn: ThinkPad X1)"
+            value={modelName}
+            onChange={(e) => setModelName(e.target.value)}
+            required
+            style={{ padding: '10px', flex: 1, borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff' }}
+          />
+          <button type="submit" style={{ padding: '10px 20px', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
+            + Varlık Ekle
+          </button>
+        </form>
+      )}
 
       {/* Varlık Listesi Tablosu */}
       {loading ? (
@@ -156,46 +158,53 @@ function AssetList() {
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#27272a', borderRadius: '8px', overflow: 'hidden' }}>
           <thead>
             <tr style={{ backgroundColor: '#3f3f46', color: '#f4f4f5' }}>
-              <th style={{ padding: '12px' }}>ID</th>
+              {/* 🛑 ID Sütunu Yalnızca Admin'e Görünür */}
+              {userRole === 'Admin' && <th style={{ padding: '12px' }}>ID</th>}
               <th style={{ padding: '12px' }}>Varlık Etiketi</th>
               <th style={{ padding: '12px' }}>Seri No</th>
               <th style={{ padding: '12px' }}>Model</th>
-              <th style={{ padding: '12px' }}>İşlemler</th>
+              {/* 🛑 İşlemler Sütunu Yalnızca Admin'e Görünür */}
+              {userRole === 'Admin' && <th style={{ padding: '12px' }}>İşlemler</th>}
             </tr>
           </thead>
           <tbody>
             {assets.length === 0 ? (
               <tr>
-                <td colSpan="5" style={{ padding: '15px', textAlign: 'center', color: '#a1a1aa' }}>
+                <td colSpan={userRole === 'Admin' ? 5 : 3} style={{ padding: '15px', textAlign: 'center', color: '#a1a1aa' }}>
                   Henüz kayıtlı varlık bulunmuyor.
                 </td>
               </tr>
             ) : (
               assets.map((item) => (
                 <tr key={item.id} style={{ borderBottom: '1px solid #3f3f46' }}>
-                  <td style={{ padding: '12px' }}>{item.id}</td>
+                  {/* 🛑 ID Değeri Yalnızca Admin'e Görünür */}
+                  {userRole === 'Admin' && <td style={{ padding: '12px' }}>{item.id}</td>}
                   <td style={{ padding: '12px' }}>{item.assetTag || item.name || '-'}</td>
                   <td style={{ padding: '12px' }}>{item.serialNumber || '-'}</td>
                   <td style={{ padding: '12px' }}>
                     {item.modelName || item.modelName === '' ? (item.modelName || '-') : (item.model || '-')}
                   </td>
-                  <td style={{ padding: '12px', display: 'flex', gap: '8px' }}>
-                    {/* 🎯 GÜNCELLE BUTONU */}
-                    <button
-                      onClick={() => handleEditClick(item)}
-                      style={{ padding: '6px 12px', backgroundColor: '#eab308', color: '#000', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}
-                    >
-                      Güncelle
-                    </button>
+                  
+                  {/* 🛑 Güncelle ve Sil Butonları Yalnızca Admin'e Görünür */}
+                  {userRole === 'Admin' && (
+                    <td style={{ padding: '12px', display: 'flex', gap: '8px' }}>
+                      {/* 🎯 GÜNCELLE BUTONU */}
+                      <button
+                        onClick={() => handleEditClick(item)}
+                        style={{ padding: '6px 12px', backgroundColor: '#eab308', color: '#000', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}
+                      >
+                        Güncelle
+                      </button>
 
-                    {/* SİL BUTONU */}
-                    <button
-                      onClick={() => handleDelete(item.id)}
-                      style={{ padding: '6px 12px', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-                    >
-                      Sil
-                    </button>
-                  </td>
+                      {/* SİL BUTONU */}
+                      <button
+                        onClick={() => handleDelete(item.id)}
+                        style={{ padding: '6px 12px', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                      >
+                        Sil
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))
             )}
@@ -203,8 +212,8 @@ function AssetList() {
         </table>
       )}
 
-      {/* 🎯 DÜZENLEME MODALI (POP-UP) */}
-      {editingAsset && (
+      {/* 🎯 DÜZENLEME MODALI (Sadece Admin Görebilir) */}
+      {userRole === 'Admin' && editingAsset && (
         <div style={{
           position: 'fixed',
           top: 0,
