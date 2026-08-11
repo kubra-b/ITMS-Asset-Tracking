@@ -12,6 +12,8 @@ public interface IAssetService
 {
     Task<IEnumerable<AssetListDto>> GetAllAssetsAsync();
     Task<AssetListDto?> GetAssetByIdAsync(int id);
+
     Task CreateAssetAsync(AssetCreateDto dto);
     Task DeleteAssetAsync(int id);
+    Task UpdateAssetAsync(int id, AssetCreateDto dto);
 }

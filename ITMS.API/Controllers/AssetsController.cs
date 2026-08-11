@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using ITMS.Business.Abstract;
 using ITMS.Business.DTOs.AssetDTOs;
 
+
 namespace ITMS.API.Controllers;
 
 [Route("api/[controller]")]
@@ -50,4 +51,10 @@ public class AssetsController : ControllerBase
         await _assetService.DeleteAssetAsync(id);
         return Ok("Demirbaş silindi (Soft Delete).");
     }
+    [HttpPut("{id}")]
+public async Task<IActionResult> UpdateAsset(int id, [FromBody] AssetCreateDto dto)
+{
+    await _assetService.UpdateAssetAsync(id, dto);
+    return Ok("Varlık başarıyla güncellendi.");
+}
 }

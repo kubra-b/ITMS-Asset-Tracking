@@ -115,6 +115,54 @@ var newModel = new AssetModel
     await _unitOfWork.SaveChangesAsync();
 }
 
+
+
+public async Task UpdateAssetAsync(int id, AssetCreateDto dto)
+{
+    var repo = _unitOfWork.GetRepository<Asset>();
+    var modelRepo = _unitOfWork.GetRepository<AssetModel>();
+
+    var existingAsset = await repo.GetByIdAsync(id);
+    if (existingAsset == null) return;
+
+    int? targetModelId = existingAsset.ModelId;
+
+    // Eğer ModelName değiştirildiyse model kontrolü / yeni model oluşturma yapalım
+    if (!string.IsNullOrWhiteSpace(dto.ModelName))
+    {
+        var allModels = await modelRepo.GetAllAsync();
+        var existingModel = allModels.FirstOrDefault(m => m.Name.ToLower() == dto.ModelName.Trim().ToLower());
+
+        if (existingModel != null)
+        {
+            targetModelId = existingModel.Id;
+        }
+        else
+        {
+            var newModel = new AssetModel
+            {
+                Name = dto.ModelName.Trim(),
+                BrandId = dto.BrandId ?? 1
+            };
+
+            await modelRepo.AddAsync(newModel);
+            await _unitOfWork.SaveChangesAsync();
+            targetModelId = newModel.Id;
+        }
+    }
+
+    // Alanları güncelle
+    existingAsset.AssetTag = dto.AssetTag ?? existingAsset.AssetTag;
+    existingAsset.SerialNumber = dto.SerialNumber ?? existingAsset.SerialNumber;
+    existingAsset.ModelId = targetModelId;
+    if (dto.Cost > 0) existingAsset.Cost = dto.Cost;
+    if (dto.PurchaseDate != default) existingAsset.PurchaseDate = dto.PurchaseDate;
+    if (dto.WarrantyEndDate != null) existingAsset.WarrantyEndDate = dto.WarrantyEndDate;
+    if (!string.IsNullOrWhiteSpace(dto.Notes)) existingAsset.Notes = dto.Notes;
+
+    repo.Update(existingAsset); // Veya ORM yapına göre gerekmiyorsa doğrudan SaveChanges
+    await _unitOfWork.SaveChangesAsync();
+}
     public async Task DeleteAssetAsync(int id)
     {
         var repo = _unitOfWork.GetRepository<Asset>();

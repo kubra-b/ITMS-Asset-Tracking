@@ -35,4 +35,5 @@ public class EmployeesController : ControllerBase
         await _employeeService.DeleteAsync(id);
         return Ok(new { message = "Personel başarıyla silindi." });
     }
+   
 }
