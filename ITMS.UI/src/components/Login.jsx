@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axiosInstance from '../api/axiosInstance';
 
-// 🔑 1. setToken prop'unu buraya ekledik:
-export default function Login({ setToken }) {
+export default function Login({ setToken, setUserRole }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -16,19 +15,20 @@ export default function Login({ setToken }) {
     try {
       const response = await axiosInstance.post('/Auth/login', { email, password });
       
-      // Backend'den token string mi yoksa obje içinde token mı geliyor kontrol ediyoruz
+      // Backend'den token ve role çekme
       const tokenData = response.data?.token || response.data;
+      const roleData = response.data?.role || response.data?.userRole || 'User';
 
       if (tokenData) {
-        // LocalStorage'a kaydet
+        // LocalStorage kayıtları
         localStorage.setItem('token', tokenData);
+        localStorage.setItem('userRole', roleData);
         
-        // 🔑 2. App.jsx içindeki token state'ini güncelliyoruz:
-        if (setToken) {
-          setToken(tokenData);
-        }
+        // App.jsx state güncellemeleri
+        if (setToken) setToken(tokenData);
+        if (setUserRole) setUserRole(roleData);
 
-        alert('Giriş başarılı!');
+        alert(`Giriş başarılı! Rol: ${roleData}`);
         navigate('/dashboard');
       } else {
         setError('Giriş başarılı fakat token alınamadı.');
@@ -41,11 +41,11 @@ export default function Login({ setToken }) {
   return (
     <div style={styles.container}>
       <form onSubmit={handleLogin} style={styles.form}>
-        <h2>ITMS Giriş Yap</h2>
+        <h2 style={{ color: '#f4f4f5', marginBottom: '20px' }}>ITMS Giriş Yap</h2>
         {error && <p style={styles.error}>{error}</p>}
         
         <div style={styles.inputGroup}>
-          <label>E-posta:</label>
+          <label style={styles.label}>E-posta:</label>
           <input 
             type="email" 
             value={email} 
@@ -56,7 +56,7 @@ export default function Login({ setToken }) {
         </div>
 
         <div style={styles.inputGroup}>
-          <label>Şifre:</label>
+          <label style={styles.label}>Şifre:</label>
           <input 
             type="password" 
             value={password} 
@@ -68,8 +68,8 @@ export default function Login({ setToken }) {
 
         <button type="submit" style={styles.button}>Giriş Yap</button>
 
-        <p style={{ marginTop: '15px' }}>
-          Hesabın yok mu? <Link to="/register">Kayıt Ol</Link>
+        <p style={{ marginTop: '15px', color: '#a1a1aa' }}>
+          Hesabın yok mu? <Link to="/register" style={{ color: '#3b82f6' }}>Kayıt Ol</Link>
         </p>
       </form>
     </div>
@@ -77,10 +77,11 @@ export default function Login({ setToken }) {
 }
 
 const styles = {
-  container: { display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'Arial, sans-serif' },
-  form: { padding: '30px', border: '1px solid #ccc', borderRadius: '8px', width: '320px', textAlign: 'center', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' },
+  container: { display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#18181b', fontFamily: 'Arial, sans-serif' },
+  form: { padding: '30px', backgroundColor: '#27272a', borderRadius: '8px', width: '320px', textAlign: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.3)', border: '1px solid #3f3f46' },
   inputGroup: { marginBottom: '15px', textAlign: 'left' },
-  input: { width: '100%', padding: '8px', marginTop: '5px', boxSizing: 'border-box' },
-  button: { width: '100%', padding: '10px', backgroundColor: '#007bff', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' },
-  error: { color: 'red', fontSize: '14px' }
+  label: { color: '#a1a1aa', fontSize: '14px', display: 'block', marginBottom: '5px' },
+  input: { width: '100%', padding: '10px', borderRadius: '4px', border: '1px solid #3f3f46', backgroundColor: '#18181b', color: '#fff', boxSizing: 'border-box' },
+  button: { width: '100%', padding: '10px', backgroundColor: '#3b82f6', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' },
+  error: { color: '#ef4444', fontSize: '14px', marginBottom: '10px' }
 };
