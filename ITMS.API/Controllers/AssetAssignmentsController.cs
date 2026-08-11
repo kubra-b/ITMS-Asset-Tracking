@@ -42,4 +42,11 @@ public async Task<IActionResult> Delete(int id)
     await _assignmentService.DeleteAsync(id); 
     return Ok(new { message = "Zimmet kaydı başarıyla silindi." });
 }
+[HttpPut("{id}")]
+public async Task<IActionResult> Update(int id, [FromBody] CreateAssignmentDto dto)
+{
+    await _assignmentService.UpdateAsync(id, dto);
+    return Ok("Zimmet kaydı başarıyla güncellendi.");
+}
+
 }

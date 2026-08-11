@@ -14,4 +14,5 @@ public interface IAssetAssignmentService
     Task AssignAssetAsync(CreateAssignmentDto dto);
     Task ReturnAssetAsync(int assignmentId);
     Task DeleteAsync(int id);
+    Task UpdateAsync(int id, CreateAssignmentDto dto);
 }

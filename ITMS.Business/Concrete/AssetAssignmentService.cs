@@ -107,8 +107,22 @@ public async Task AssignAssetAsync(CreateAssignmentDto dto)
         }
     }
 
+public async Task UpdateAsync(int id, CreateAssignmentDto dto)
+{
+    var repo = _unitOfWork.GetRepository<AssetAssignment>();
+    var existingAssignment = await repo.GetByIdAsync(id);
 
+    if (existingAssignment == null) return;
 
+    if (dto.AssetId > 0) existingAssignment.AssetId = dto.AssetId;
+    if (dto.EmployeeId > 0) existingAssignment.EmployeeId = dto.EmployeeId;
+    
+    // Eğer CreateAssignmentDto içinde tarih alanı yoksa veya farklıysa kontrol edip atayalım:
+    // existingAssignment.AssignedDate = DateTime.UtcNow; // Veya tarih kontrolünü şimdilik pasif kılalım:
+
+    repo.Update(existingAssignment);
+    await _unitOfWork.SaveChangesAsync();
+}
 public async Task DeleteAsync(int id)
 {
     var assignmentRepo = _unitOfWork.GetRepository<AssetAssignment>();
