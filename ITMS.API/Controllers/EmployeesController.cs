@@ -35,5 +35,10 @@ public class EmployeesController : ControllerBase
         await _employeeService.DeleteAsync(id);
         return Ok(new { message = "Personel başarıyla silindi." });
     }
-   
+   [HttpPut("{id}")]
+public async Task<IActionResult> UpdateEmployee(int id, [FromBody] CreateEmployeeDto dto)
+{
+    await _employeeService.UpdateEmployeeAsync(id, dto);
+    return Ok("Personel başarıyla güncellendi.");
+}
 }

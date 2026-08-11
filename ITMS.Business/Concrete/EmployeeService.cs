@@ -65,6 +65,29 @@ public class EmployeeService : IEmployeeService
         await repo.AddAsync(employee);
         await _unitOfWork.SaveChangesAsync();
     }
+    public async Task UpdateEmployeeAsync(int id, CreateEmployeeDto dto)
+{
+    var repo = _unitOfWork.GetRepository<Employee>();
+    var existingEmployee = await repo.GetByIdAsync(id);
+
+    if (existingEmployee == null) return;
+
+    existingEmployee.FirstName = !string.IsNullOrWhiteSpace(dto.FirstName) ? dto.FirstName : existingEmployee.FirstName;
+    existingEmployee.LastName = !string.IsNullOrWhiteSpace(dto.LastName) ? dto.LastName : existingEmployee.LastName;
+    
+    if (!string.IsNullOrWhiteSpace(dto.RegistrationNumber))
+    {
+        existingEmployee.RegistrationNumber = dto.RegistrationNumber;
+    }
+
+    if (dto.DepartmentId > 0)
+    {
+        existingEmployee.DepartmentId = dto.DepartmentId;
+    }
+
+    repo.Update(existingEmployee);
+    await _unitOfWork.SaveChangesAsync();
+}
    public async Task DeleteAsync(int id)
 {
     var employeeRepo = _unitOfWork.GetRepository<Employee>();
