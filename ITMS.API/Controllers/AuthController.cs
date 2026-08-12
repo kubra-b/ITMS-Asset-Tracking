@@ -32,6 +32,14 @@ public class AuthController : ControllerBase
         if (response == null)
             return Unauthorized(new { message = "E-posta veya şifre hatalı!" });
 
-        return Ok(response);
+        // 🎯 response objesindeki verileri alıp yanına 'role' alanını ekleyerek dönüyoruz:
+        return Ok(new
+        {
+            token = response.Token,
+            fullName = response.FullName,
+            email = response.Email,
+            role = response.Role, // 👈 Frontend'in beklediği role alanı eklendi
+            expiration = response.Expiration
+        });
     }
 }
