@@ -11,27 +11,47 @@ function App() {
   const [token, setToken] = useState(localStorage.getItem('token'));
   const [activeTab, setActiveTab] = useState('assets');
   
-  // 🔑 Rol Yönetimi: Varsayılan 'Admin'. 'User' veya 'Admin' olabilir.
-  const [userRole, setUserRole] = useState(localStorage.getItem('userRole') || 'Admin');
+  // 🔑 Giriş yapılan ASIL veritabanı rolü ('Admin' veya 'User')
+  const [actualRole, setActualRole] = useState(localStorage.getItem('actualRole') || 'User'); 
+
+  // 🎭 Ekrandaki aktif görünüm modu (Admin switcher ile değiştirirse değişir)
+  const [userRole, setUserRole] = useState(localStorage.getItem('userRole') || 'User');
 
   useEffect(() => {
     const handleStorageChange = () => {
       setToken(localStorage.getItem('token'));
-      setUserRole(localStorage.getItem('userRole') || 'Admin');
+      setActualRole(localStorage.getItem('actualRole') || 'User');
+      setUserRole(localStorage.getItem('userRole') || 'User');
     };
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
+  // 🚀 Giriş başarılı olduğunda Login.jsx tarafından çağrılır
+  const handleLoginSuccess = (newToken, role) => {
+    localStorage.setItem('token', newToken);
+    localStorage.setItem('actualRole', role);
+    localStorage.setItem('userRole', role);
+    
+    setToken(newToken);
+    setActualRole(role);
+    setUserRole(role);
+  };
+
+  // 🎭 Switcher üzerinden mod değiştirme (Sadece Admin yetkisi olanlar tetikleyebilir)
   const handleRoleChange = (role) => {
     setUserRole(role);
     localStorage.setItem('userRole', role);
   };
 
+  // 🚪 Çıkış Yapma
   const handleLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('actualRole');
     localStorage.removeItem('userRole');
     setToken(null);
+    setActualRole('User');
+    setUserRole('User');
   };
 
   return (
@@ -39,7 +59,7 @@ function App() {
       <Routes>
         <Route 
           path="/login" 
-          element={!token ? <Login setToken={setToken} /> : <Navigate to="/dashboard" />} 
+          element={!token ? <Login onLoginSuccess={handleLoginSuccess} /> : <Navigate to="/dashboard" />} 
         />
 
         <Route 
@@ -83,42 +103,44 @@ function App() {
                     </button>
                   </div>
 
-                  {/* Sağ Taraf: Rol Switcher ve Çıkış Yap Butonu */}
+                  {/* Sağ Taraf: Rol Switcher ve Çıkış Yap */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
                     
-                    {/* 🎭 Rol Değiştirme Buton Grubu */}
-                    <div style={{ display: 'flex', backgroundColor: '#27272a', borderRadius: '6px', padding: '3px', border: '1px solid #3f3f46' }}>
-                      <button
-                        onClick={() => handleRoleChange('Admin')}
-                        style={{
-                          padding: '6px 12px',
-                          border: 'none',
-                          borderRadius: '4px',
-                          backgroundColor: userRole === 'Admin' ? '#e11d48' : 'transparent',
-                          color: '#fff',
-                          cursor: 'pointer',
-                          fontWeight: userRole === 'Admin' ? 'bold' : 'normal',
-                          fontSize: '12px'
-                        }}
-                      >
-                        👑 Admin Mode
-                      </button>
-                      <button
-                        onClick={() => handleRoleChange('User')}
-                        style={{
-                          padding: '6px 12px',
-                          border: 'none',
-                          borderRadius: '4px',
-                          backgroundColor: userRole === 'User' ? '#10b981' : 'transparent',
-                          color: '#fff',
-                          cursor: 'pointer',
-                          fontWeight: userRole === 'User' ? 'bold' : 'normal',
-                          fontSize: '12px'
-                        }}
-                      >
-                        👁️ User (Izleyici)
-                      </button>
-                    </div>
+                    {/* 🛡️ Rol Değiştirme Buton Grubu - SADECE ASIL ROLÜ ADMIN OLANLAR GÖREBİLİR */}
+                    {actualRole === 'Admin' && (
+                      <div style={{ display: 'flex', backgroundColor: '#27272a', borderRadius: '6px', padding: '3px', border: '1px solid #3f3f46' }}>
+                        <button
+                          onClick={() => handleRoleChange('Admin')}
+                          style={{
+                            padding: '6px 12px',
+                            border: 'none',
+                            borderRadius: '4px',
+                            backgroundColor: userRole === 'Admin' ? '#e11d48' : 'transparent',
+                            color: '#fff',
+                            cursor: 'pointer',
+                            fontWeight: userRole === 'Admin' ? 'bold' : 'normal',
+                            fontSize: '12px'
+                          }}
+                        >
+                          👑 Admin Mode
+                        </button>
+                        <button
+                          onClick={() => handleRoleChange('User')}
+                          style={{
+                            padding: '6px 12px',
+                            border: 'none',
+                            borderRadius: '4px',
+                            backgroundColor: userRole === 'User' ? '#10b981' : 'transparent',
+                            color: '#fff',
+                            cursor: 'pointer',
+                            fontWeight: userRole === 'User' ? 'bold' : 'normal',
+                            fontSize: '12px'
+                          }}
+                        >
+                          👁️ User (İzleyici)
+                        </button>
+                      </div>
+                    )}
 
                     <button 
                       onClick={handleLogout} 
@@ -129,7 +151,7 @@ function App() {
                   </div>
                 </div>
 
-                {/* İçerik - userRole Prop Olarak Bileşenlere Gönderiliyor */}
+                {/* İçerik Bileşenleri */}
                 {activeTab === 'assets' && <AssetList userRole={userRole} />}
                 {activeTab === 'departments' && <DepartmentList userRole={userRole} />}
                 {activeTab === 'employees' && <EmployeeList userRole={userRole} />}

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { jwtDecode } from 'jwt-decode'; // 🔑 Ekli
 import axiosInstance from '../api/axiosInstance';
 
-export default function Login({ setToken, setUserRole }) {
+export default function Login({ onLoginSuccess }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -15,25 +16,29 @@ export default function Login({ setToken, setUserRole }) {
     try {
       const response = await axiosInstance.post('/Auth/login', { email, password });
       
-      // Backend'den token ve role çekme
       const tokenData = response.data?.token || response.data;
-      const roleData = response.data?.role || response.data?.userRole || 'User';
 
       if (tokenData) {
-        // LocalStorage kayıtları
-        localStorage.setItem('token', tokenData);
-        localStorage.setItem('userRole', roleData);
+        // 🔓 Token'ı çözüyoruz
+        const decodedToken = jwtDecode(tokenData);
         
-        // App.jsx state güncellemeleri
-        if (setToken) setToken(tokenData);
-        if (setUserRole) setUserRole(roleData);
+        // ASP.NET Core JWT rolünü okuyoruz
+        const roleData = 
+          decodedToken['role'] || 
+          decodedToken['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || 
+          'User';
 
-        alert(`Giriş başarılı! Rol: ${roleData}`);
+        if (onLoginSuccess) {
+          onLoginSuccess(tokenData, roleData);
+        }
+
+        alert(`Giriş başarılı! Rolünüz: ${roleData}`);
         navigate('/dashboard');
       } else {
         setError('Giriş başarılı fakat token alınamadı.');
       }
     } catch (err) {
+      console.error('Login Hatası:', err);
       setError(err.response?.data?.message || 'Giriş başarısız. E-posta veya şifre hatalı!');
     }
   };
