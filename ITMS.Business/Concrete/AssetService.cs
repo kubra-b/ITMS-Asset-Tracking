@@ -22,7 +22,7 @@ public class AssetService : IAssetService
 public async Task<IEnumerable<AssetListDto>> GetAllAssetsAsync()
 {
     var repo = _unitOfWork.GetRepository<Asset>();
-    var modelRepo = _unitOfWork.GetRepository<AssetModel>(); // 👈 AssetModel yaptık!
+    var modelRepo = _unitOfWork.GetRepository<AssetModel>(); 
 
     var assets = await repo.GetAllAsync();
     var models = await modelRepo.GetAllAsync();
@@ -39,7 +39,7 @@ public async Task<IEnumerable<AssetListDto>> GetAllAssetsAsync()
                 AssetTag = a.AssetTag,
                 SerialNumber = a.SerialNumber,
                 Status = a.Status.ToString(),
-                ModelName = model != null ? model.Name : "-", // 👈 Model adını aldık
+                ModelName = model != null ? model.Name : "-", 
                 Cost = a.Cost,
                 PurchaseDate = a.PurchaseDate
             };
@@ -69,9 +69,9 @@ public async Task<IEnumerable<AssetListDto>> GetAllAssetsAsync()
     var repo = _unitOfWork.GetRepository<Asset>();
     var modelRepo = _unitOfWork.GetRepository<AssetModel>();
 
-    int targetModelId = 1; // Varsayılan ID
+    int targetModelId = 1; // Varsayılan ID.
 
-    // Frontend'den modelName geldiyse kontrol et
+    // Frontend'den modelName geldiyse kontrol et..
     if (!string.IsNullOrWhiteSpace(dto.ModelName))
     {
         var allModels = await modelRepo.GetAllAsync();
@@ -84,7 +84,6 @@ public async Task<IEnumerable<AssetListDto>> GetAllAssetsAsync()
         else
         {
             // 🎯 KRİTİK NOKTA: Model oluştururken BrandId de vermek zorundayız!
-           // 🎯 KRİTİK NOKTA: Model oluştururken BrandId de vermek zorundayız!
 var newModel = new AssetModel
 {
     Name = dto.ModelName.Trim(),
@@ -104,7 +103,7 @@ var newModel = new AssetModel
         SerialNumber = dto.SerialNumber ?? string.Empty,
         CategoryId = dto.CategoryId > 0 ? dto.CategoryId : 1,
         BrandId = dto.BrandId > 0 ? dto.BrandId : 1,
-        ModelId = targetModelId, // 👈 Artık yeni eklenen modelin ID'si başarıyla buraya atanacak
+        ModelId = targetModelId, 
         Cost = dto.Cost,
         PurchaseDate = dto.PurchaseDate,
         WarrantyEndDate = dto.WarrantyEndDate,
@@ -127,7 +126,7 @@ public async Task UpdateAssetAsync(int id, AssetCreateDto dto)
 
     int? targetModelId = existingAsset.ModelId;
 
-    // Eğer ModelName değiştirildiyse model kontrolü / yeni model oluşturma yapalım
+    // Eğer ModelName değiştirildiyse model kontrolü
     if (!string.IsNullOrWhiteSpace(dto.ModelName))
     {
         var allModels = await modelRepo.GetAllAsync();
@@ -151,7 +150,7 @@ public async Task UpdateAssetAsync(int id, AssetCreateDto dto)
         }
     }
 
-    // Alanları güncelle
+    // Alanları_güncelle
     existingAsset.AssetTag = dto.AssetTag ?? existingAsset.AssetTag;
     existingAsset.SerialNumber = dto.SerialNumber ?? existingAsset.SerialNumber;
     existingAsset.ModelId = targetModelId;
@@ -160,7 +159,7 @@ public async Task UpdateAssetAsync(int id, AssetCreateDto dto)
     if (dto.WarrantyEndDate != null) existingAsset.WarrantyEndDate = dto.WarrantyEndDate;
     if (!string.IsNullOrWhiteSpace(dto.Notes)) existingAsset.Notes = dto.Notes;
 
-    repo.Update(existingAsset); // Veya ORM yapına göre gerekmiyorsa doğrudan SaveChanges
+    repo.Update(existingAsset); // Veya ORM yapına göre gerekmiyorsa doğrudan SaveChanges...
     await _unitOfWork.SaveChangesAsync();
 }
     public async Task DeleteAssetAsync(int id)
