@@ -1,11 +1,19 @@
 ﻿using System;
+
 using System.Collections.Generic;
+
 using System.Linq;
+
 using System.Linq.Expressions;
+
 using System.Text;
+
 using System.Threading.Tasks;
+
 using ITMS.DataAccess.Abstract;
+
 using ITMS.Entities.Common;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace ITMS.DataAccess.Concrete
